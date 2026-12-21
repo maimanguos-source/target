@@ -195,6 +195,7 @@ export async function registrarPedidos(pedidos) {
     apellidos: apellidos.trim(),
     email: email.trim().toLowerCase(),
     modelo: modelo.trim(),
+    total: precio,
     precio,
     cantidad,
     tags,
