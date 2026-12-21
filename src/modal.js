@@ -12,8 +12,11 @@ import {
 } from './cart-store.js';
 import {
   addUserFavorite,
+  fetchAdminDashboardData,
   fetchUserFavorites,
   fetchUserOrders,
+  isAdminUser,
+  markOrdersPaid,
   registrarPedidos,
   removeUserFavorite,
   signInWithEmail,
@@ -21,6 +24,7 @@ import {
   signUpWithEmail,
   supabase,
   translateAuthError,
+  updateOrderStatus,
   upsertUserProfile
 } from './supabase.js';
 
@@ -28,7 +32,7 @@ const CART_PROFILE_PREFIX = 'targetsticker_profile_';
 const euroFormatter = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 
 function escapeHtml(value) {
-  return String(value).replace(/[&<>"']/g, (character) => ({
+  return String(value ?? '').replace(/[&<>"']/g, (character) => ({
     '&': '&amp;',
     '<': '&lt;',
     '>': '&gt;',
@@ -74,16 +78,21 @@ function showToast(message, actionLabel, onAction) {
   setTimeout(() => {
     toast.classList.add('is-leaving');
     setTimeout(() => toast.remove(), 220);
-  }, 3200);
+  }, 3800);
 }
 
 export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
   const accountDialog = document.getElementById('checkout-modal');
   const cartDialog = document.getElementById('cart-dialog');
+  const adminDialog = document.getElementById('admin-dialog');
   if (!accountDialog || !cartDialog) return;
 
   const accountButton = document.getElementById('account-button');
   const mobileAccountButton = document.getElementById('mobile-account-button');
+  const adminButton = document.getElementById('admin-button');
+  const mobileAdminButton = document.getElementById('mobile-admin-button');
+  const accountOpenAdmin = document.getElementById('account-open-admin');
+
   const accountModalHeading = document.getElementById('modal-heading');
   const accountModalSubtitle = document.getElementById('modal-subtitle');
   const accountAccess = document.getElementById('account-access');
@@ -128,13 +137,28 @@ export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
   const cartFirstName = document.getElementById('cart-first-name');
   const cartLastName = document.getElementById('cart-last-name');
   const cartCheckout = document.getElementById('cart-checkout');
+  const cartPayStripe = document.getElementById('cart-pay-stripe');
+  const cartConfirmBtn = document.getElementById('cart-confirm');
   const cartGuestNotice = document.getElementById('cart-guest-notice');
+
+  // Admin dashboard elements
+  const adminPaidRevenueEl = document.getElementById('admin-paid-revenue');
+  const adminTotalRevenueEl = document.getElementById('admin-total-revenue');
+  const adminOrdersCountEl = document.getElementById('admin-orders-count');
+  const adminUsersCountEl = document.getElementById('admin-users-count');
+  const adminAvgTicketEl = document.getElementById('admin-avg-ticket');
+  const adminOrdersBody = document.getElementById('admin-orders-body');
+  const adminTopProducts = document.getElementById('admin-top-products');
+  const adminStatusFilter = document.getElementById('admin-status-filter');
+  const adminRefreshBtn = document.getElementById('admin-refresh-btn');
+  const adminErrorEl = document.getElementById('admin-error');
 
   let currentUser = null;
   let accountMode = 'login';
   let isSubmittingAuth = false;
   let isSubmittingOrder = false;
   let resumeCheckoutAfterAuth = false;
+  let cachedAdminOrders = [];
 
   function activeOwnerId() {
     return currentUser?.id || 'guest';
@@ -174,16 +198,22 @@ export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
   }
 
   function updateHeaderAccountUI() {
+    const admin = isAdminUser(currentUser);
+    adminButton?.classList.toggle('hidden', !admin);
+    adminButton?.classList.toggle('inline-flex', admin);
+    mobileAdminButton?.classList.toggle('hidden', !admin);
+    accountOpenAdmin?.classList.toggle('hidden', !admin);
+
     if (!accountButton) return;
     if (currentUser) {
       const initials = getInitials(currentUser);
       const name = getDisplayName(currentUser);
       accountButton.innerHTML = `
-        <span class="relative inline-flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-[11px] font-extrabold text-white">
+        <span class="relative inline-flex h-7 w-7 items-center justify-center rounded-full ${admin ? 'bg-amber-500' : 'bg-brand-600'} text-[11px] font-extrabold text-white">
           ${escapeHtml(initials)}
           <span class="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500"></span>
         </span>
-        <span class="max-w-[7rem] truncate text-xs font-bold text-slate-800">${escapeHtml(name)}</span>
+        <span class="max-w-[7rem] truncate text-xs font-bold text-slate-800">${escapeHtml(admin ? 'Admin' : name)}</span>
       `;
       if (mobileAccountButton) {
         mobileAccountButton.textContent = `Mi cuenta (${currentUser.email})`;
@@ -201,6 +231,154 @@ export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
     }
   }
 
+  /* -----------------------------------------------------------------------
+     ADMIN DASHBOARD (Solo para mai.manguos@gmail.com)
+     ----------------------------------------------------------------------- */
+  function renderAdminOrdersTable() {
+    if (!adminOrdersBody) return;
+    const filter = adminStatusFilter?.value || 'all';
+    const filtered = filter === 'all'
+      ? cachedAdminOrders
+      : cachedAdminOrders.filter((o) => (o.estado || 'pendiente') === filter);
+
+    if (!filtered.length) {
+      adminOrdersBody.innerHTML = `
+        <tr>
+          <td colspan="6" class="py-8 text-center text-xs text-slate-500">No hay pedidos con este filtro.</td>
+        </tr>
+      `;
+      return;
+    }
+
+    const statuses = ['pagado', 'pendiente_pago', 'interesado_7_dias', 'enviado', 'entregado', 'cancelado'];
+
+    adminOrdersBody.innerHTML = filtered
+      .map((order) => {
+        const amount = Number(order.total || order.precio || 0);
+        const dateStr = order.created_at
+          ? new Date(order.created_at).toLocaleString('es-ES', {
+              day: '2-digit',
+              month: 'short',
+              hour: '2-digit',
+              minute: '2-digit'
+            })
+          : '—';
+        const paidBadge = order.payment_status === 'pagado' || order.estado === 'pagado'
+          ? '<span class="inline-flex rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-extrabold text-emerald-800">Stripe Pagado</span>'
+          : '<span class="inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">Pendiente</span>';
+
+        const optionsHtml = statuses
+          .map(
+            (st) =>
+              `<option value="${st}" ${(order.estado || 'pendiente_pago') === st ? 'selected' : ''}>${st}</option>`
+          )
+          .join('');
+
+        return `
+          <tr class="border-b border-slate-100 hover:bg-slate-50/70">
+            <td class="py-2.5 px-3 text-[11px] text-slate-500 whitespace-nowrap">${escapeHtml(dateStr)}</td>
+            <td class="py-2.5 px-3">
+              <div class="text-xs font-bold text-slate-900">${escapeHtml(`${order.nombre || ''} ${order.apellidos || ''}`.trim() || 'Cliente')}</div>
+              <div class="text-[11px] text-slate-500">${escapeHtml(order.email || '')}</div>
+            </td>
+            <td class="py-2.5 px-3 text-xs font-semibold text-slate-800 max-w-[14rem] truncate" title="${escapeHtml(order.modelo)}">${escapeHtml(order.modelo)}</td>
+            <td class="py-2.5 px-3 text-xs font-black text-slate-950 whitespace-nowrap">${euroFormatter.format(amount)}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">${paidBadge}</td>
+            <td class="py-2.5 px-3 whitespace-nowrap">
+              <select data-admin-order-status="${escapeHtml(order.id)}" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-bold text-slate-700 focus:border-brand-500 focus:outline-none">
+                ${optionsHtml}
+              </select>
+            </td>
+          </tr>
+        `;
+      })
+      .join('');
+
+    adminOrdersBody.querySelectorAll('[data-admin-order-status]').forEach((select) => {
+      select.addEventListener('change', async () => {
+        const orderId = select.dataset.adminOrderStatus;
+        const newEstado = select.value;
+        const payment_status = newEstado === 'pagado' || newEstado === 'enviado' || newEstado === 'entregado'
+          ? 'pagado'
+          : undefined;
+        select.disabled = true;
+        const res = await updateOrderStatus(orderId, { estado: newEstado, payment_status });
+        select.disabled = false;
+        if (res.success) {
+          showToast(`Pedido actualizado a "${newEstado}"`);
+          await loadAdminDashboard();
+        } else {
+          showToast(`Error: ${res.error || 'No se pudo actualizar'}`);
+        }
+      });
+    });
+  }
+
+  async function loadAdminDashboard() {
+    if (!isAdminUser(currentUser) || !adminDialog) return;
+    adminErrorEl?.classList.add('hidden');
+    if (adminOrdersBody) {
+      adminOrdersBody.innerHTML = '<tr><td colspan="6" class="py-8 text-center text-xs text-slate-500">Cargando métricas y pedidos desde Supabase...</td></tr>';
+    }
+
+    const res = await fetchAdminDashboardData();
+    if (!res.success) {
+      if (adminErrorEl) {
+        adminErrorEl.textContent = res.error || 'No se pudieron cargar los datos de administración.';
+        adminErrorEl.classList.remove('hidden');
+      }
+      return;
+    }
+
+    cachedAdminOrders = res.orders || [];
+    const profiles = res.profiles || [];
+
+    const totalRevenue = cachedAdminOrders.reduce((acc, o) => acc + Number(o.total || o.precio || 0), 0);
+    const paidOrders = cachedAdminOrders.filter((o) => o.payment_status === 'pagado' || o.estado === 'pagado' || o.estado === 'enviado' || o.estado === 'entregado');
+    const paidRevenue = paidOrders.reduce((acc, o) => acc + Number(o.total || o.precio || 0), 0);
+    const avgTicket = cachedAdminOrders.length ? totalRevenue / cachedAdminOrders.length : 0;
+
+    if (adminPaidRevenueEl) adminPaidRevenueEl.textContent = euroFormatter.format(paidRevenue);
+    if (adminTotalRevenueEl) adminTotalRevenueEl.textContent = euroFormatter.format(totalRevenue);
+    if (adminOrdersCountEl) adminOrdersCountEl.textContent = `${cachedAdminOrders.length} (${paidOrders.length} pagados)`;
+    if (adminUsersCountEl) adminUsersCountEl.textContent = String(profiles.length);
+    if (adminAvgTicketEl) adminAvgTicketEl.textContent = euroFormatter.format(avgTicket);
+
+    // Top products ranking
+    if (adminTopProducts) {
+      const counts = new Map();
+      cachedAdminOrders.forEach((o) => {
+        const key = (o.modelo || 'Modelo').replace(/\s×\s\d+$/, '');
+        const qty = Number(o.cantidad || 1);
+        counts.set(key, (counts.get(key) || 0) + qty);
+      });
+      const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+      adminTopProducts.innerHTML = top.length
+        ? top
+            .map(
+              ([name, qty]) => `
+            <div class="flex items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-200 px-3 py-2 text-xs">
+              <span class="truncate font-semibold text-slate-800">${escapeHtml(name)}</span>
+              <span class="shrink-0 rounded-full bg-brand-100 px-2 py-0.5 text-[11px] font-extrabold text-brand-800">${qty} uds</span>
+            </div>`
+            )
+            .join('')
+        : '<p class="text-xs text-slate-500">Sin ventas registradas todavía.</p>';
+    }
+
+    renderAdminOrdersTable();
+  }
+
+  function showAdminDialog() {
+    if (!isAdminUser(currentUser) || !adminDialog) return;
+    if (accountDialog.open) accountDialog.close();
+    if (!adminDialog.open) adminDialog.showModal();
+    void loadAdminDashboard();
+  }
+
+  /* -----------------------------------------------------------------------
+     ACCOUNT & ORDERS HISTORY
+     ----------------------------------------------------------------------- */
   async function loadAccountOrders() {
     if (!accountOrdersList || !currentUser) return;
     accountOrdersList.innerHTML = '<p class="text-xs text-slate-500 py-3">Cargando tus pedidos desde Supabase...</p>';
@@ -209,7 +387,7 @@ export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
     if (!result.success) {
       accountOrdersList.innerHTML = `
         <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-          Aún no pudimos leer el historial de pedidos. Si acabas de crear el proyecto en Supabase, ejecuta <code>supabase_schema.sql</code> en el SQL Editor.
+          No se pudieron leer los pedidos ahora mismo (${escapeHtml(result.error || '')}).
         </div>
       `;
       if (accountOrdersCount) accountOrdersCount.textContent = '0';
@@ -222,7 +400,7 @@ export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
     if (!orders.length) {
       accountOrdersList.innerHTML = `
         <div class="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-5 text-center text-xs text-slate-500">
-          Todavía no tienes pedidos guardados. Añade diseños a tu cesta y confírmalos para verlos aquí.
+          Todavía no tienes pedidos guardados. Añade diseños a tu cesta y realiza tu primer pedido.
         </div>
       `;
       return;
@@ -230,16 +408,18 @@ export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
 
     accountOrdersList.innerHTML = orders
       .map((order) => {
+        const amount = Number(order.total || order.precio || 0);
         const dateStr = order.created_at
           ? new Date(order.created_at).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })
           : '';
+        const isPaid = order.payment_status === 'pagado' || order.estado === 'pagado';
         return `
           <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
             <div class="min-w-0">
               <p class="truncate text-xs font-bold text-slate-900">${escapeHtml(order.modelo)}</p>
-              <p class="mt-0.5 text-[11px] text-slate-500">${escapeHtml(dateStr)} · <span class="font-semibold text-emerald-700">${escapeHtml(order.estado || 'registrado')}</span></p>
+              <p class="mt-0.5 text-[11px] text-slate-500">${escapeHtml(dateStr)} · <span class="font-bold ${isPaid ? 'text-emerald-700' : 'text-amber-700'}">${escapeHtml(order.estado || 'pendiente')}</span></p>
             </div>
-            ${order.precio ? `<span class="shrink-0 text-xs font-extrabold text-slate-900">${euroFormatter.format(Number(order.precio))}</span>` : ''}
+            ${amount ? `<span class="shrink-0 text-xs font-extrabold text-slate-900">${euroFormatter.format(amount)}</span>` : ''}
           </div>
         `;
       })
@@ -250,8 +430,9 @@ export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
     if (preferredMode) accountMode = preferredMode;
 
     if (currentUser) {
-      if (accountModalHeading) accountModalHeading.textContent = 'Mi cuenta en TargetSticker';
-      if (accountModalSubtitle) accountModalSubtitle.textContent = 'Sesión activa conectada con Supabase';
+      const admin = isAdminUser(currentUser);
+      if (accountModalHeading) accountModalHeading.textContent = admin ? 'Cuenta Administrador' : 'Mi cuenta en TargetSticker';
+      if (accountModalSubtitle) accountModalSubtitle.textContent = admin ? 'Acceso completo a pedidos e ingresos' : 'Sesión activa conectada con Supabase';
       signedInView.hidden = false;
       signedInView.classList.remove('hidden');
       accountAccess.hidden = true;
@@ -263,7 +444,7 @@ export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
       void loadAccountOrders();
     } else {
       if (accountModalHeading) accountModalHeading.textContent = 'Accede a tu cuenta';
-      if (accountModalSubtitle) accountModalSubtitle.textContent = 'Guarda tus favoritos, sincroniza tu cesta y gestiona tus pedidos';
+      if (accountModalSubtitle) accountModalSubtitle.textContent = 'Guarda favoritos, sincroniza tu cesta y paga con Stripe';
       signedInView.hidden = true;
       signedInView.classList.add('hidden');
       accountAccess.hidden = false;
@@ -274,6 +455,9 @@ export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
     if (!accountDialog.open) accountDialog.showModal();
   }
 
+  /* -----------------------------------------------------------------------
+     CART & STRIPE CHECKOUT
+     ----------------------------------------------------------------------- */
   function getCartSummary() {
     return getCart(activeOwnerId())
       .map((item) => ({ ...item, product: getProductById(item.productId) }))
@@ -378,7 +562,7 @@ export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
     cartReviewView.classList.remove('hidden');
     cartReviewFooter.hidden = false;
     cartReviewFooter.classList.remove('hidden');
-    cartSubtitle.textContent = 'Confirma tu solicitud de pedido';
+    cartSubtitle.textContent = 'Finaliza tu pedido';
   }
 
   function showCartDialog() {
@@ -393,6 +577,153 @@ export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
     cartReviewFooter.classList.add('hidden');
     renderCart();
     if (!cartDialog.open) cartDialog.showModal();
+  }
+
+  async function saveOrderAndMaybePay({ useStripe }) {
+    if (!currentUser || isSubmittingOrder) return;
+    const nombre = cartFirstName.value.trim();
+    const apellidos = cartLastName.value.trim();
+    const items = getCartSummary();
+
+    if (!nombre || !apellidos || !items.length) {
+      cartError.textContent = 'Completa tu nombre y apellidos y verifica que tu cesta tenga al menos un diseño.';
+      cartError.classList.remove('hidden');
+      return;
+    }
+
+    isSubmittingOrder = true;
+    cartError.classList.add('hidden');
+    if (cartPayStripe) cartPayStripe.disabled = true;
+    if (cartConfirmBtn) cartConfirmBtn.disabled = true;
+    if (useStripe && cartPayStripe) cartPayStripe.textContent = 'Conectando con Stripe...';
+    if (!useStripe && cartConfirmBtn) cartConfirmBtn.textContent = 'Guardando...';
+
+    try {
+      localStorage.setItem(
+        `${CART_PROFILE_PREFIX}${encodeURIComponent(currentUser.id)}`,
+        JSON.stringify({ firstName: nombre, lastName: apellidos })
+      );
+      await upsertUserProfile({
+        userId: currentUser.id,
+        nombre,
+        apellidos,
+        email: currentUser.email
+      });
+
+      const result = await registrarPedidos(
+        items.map(({ product, quantity }) => ({
+          userId: currentUser.id,
+          nombre,
+          apellidos,
+          email: currentUser.email,
+          modelo: quantity > 1 ? `${product.name} × ${quantity}` : product.name,
+          precio: Number((product.price * quantity).toFixed(2)),
+          cantidad: quantity,
+          tags: product.tags,
+          estado: useStripe ? 'pendiente_pago' : 'interesado_7_dias',
+          paymentStatus: 'pendiente'
+        }))
+      );
+
+      if (!result.success) throw new Error(result.error || 'No se pudo registrar el pedido en Supabase.');
+
+      if (useStripe) {
+        const orderIds = (result.data || []).map((row) => row.id).filter(Boolean);
+        const response = await fetch('/api/create-checkout-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            items: items.map(({ product, quantity }) => ({ productId: product.id, quantity })),
+            email: currentUser.email,
+            userId: currentUser.id,
+            orderIds
+          })
+        });
+
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok || !data.url) {
+          throw new Error(
+            data.error ||
+              'Stripe aún no está activo. Añade STRIPE_SECRET_KEY en las variables de entorno de Vercel.'
+          );
+        }
+
+        window.location.href = data.url;
+        return;
+      }
+
+      // Reservation-only success
+      clearCart(currentUser.id);
+      cartReviewView.hidden = true;
+      cartReviewView.classList.add('hidden');
+      cartReviewFooter.hidden = true;
+      cartReviewFooter.classList.add('hidden');
+      cartItemsView.hidden = false;
+      cartItemsView.classList.remove('hidden');
+      cartFooter.hidden = true;
+      cartFooter.classList.add('hidden');
+      cartSuccess.classList.remove('hidden');
+      cartClear.classList.add('hidden');
+      cartItems.replaceChildren();
+      cartEmpty.classList.add('hidden');
+      cartSubtitle.textContent = 'Solicitud guardada en tu cuenta';
+      updateCartBadge();
+
+      if (typeof window.confetti === 'function') {
+        window.confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
+      }
+    } catch (error) {
+      cartError.textContent = error.message || 'No se pudo completar el pedido. Inténtalo de nuevo.';
+      cartError.classList.remove('hidden');
+    } finally {
+      isSubmittingOrder = false;
+      if (cartPayStripe) {
+        cartPayStripe.disabled = false;
+        cartPayStripe.textContent = 'Pagar ahora con Stripe';
+      }
+      if (cartConfirmBtn) {
+        cartConfirmBtn.disabled = false;
+        cartConfirmBtn.textContent = 'Reservar sin pagar';
+      }
+    }
+  }
+
+  async function handleStripeReturn() {
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get('checkout');
+    const sessionId = params.get('session_id');
+    if (!status) return;
+
+    const cleanUrl = `${window.location.pathname}${window.location.hash || ''}`;
+    window.history.replaceState({}, document.title, cleanUrl);
+
+    if (status === 'cancelled') {
+      showToast('Pago cancelado. Tus diseños siguen guardados en la cesta.');
+      return;
+    }
+
+    if (status === 'success' && sessionId) {
+      try {
+        const res = await fetch(`/api/verify-checkout?session_id=${encodeURIComponent(sessionId)}`);
+        const data = await res.json();
+        if (res.ok && data.paid) {
+          if (Array.isArray(data.orderIds) && data.orderIds.length) {
+            await markOrdersPaid(data.orderIds, sessionId);
+          }
+          clearCart(activeOwnerId());
+          clearCart('guest');
+          updateCartBadge();
+          if (typeof window.confetti === 'function') {
+            window.confetti({ particleCount: 110, spread: 75, origin: { y: 0.6 } });
+          }
+          showToast('¡Pago confirmado con Stripe! Tu pedido ya aparece como pagado.', 'Ver pedidos', () => showAccountDialog());
+        } else {
+          showToast('Pago recibido. Revisa el estado en Mi cuenta → Mis pedidos.');
+        }
+      } catch {
+        showToast('¡Gracias por tu compra! Comprueba tu pedido en Mi cuenta.');
+      }
+    }
   }
 
   async function syncFavoritesOnLogin(userId) {
@@ -463,6 +794,20 @@ export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
     document.getElementById('mobile-nav')?.classList.add('hidden');
     showAccountDialog();
   });
+  adminButton?.addEventListener('click', showAdminDialog);
+  mobileAdminButton?.addEventListener('click', () => {
+    document.getElementById('mobile-nav')?.classList.add('hidden');
+    showAdminDialog();
+  });
+  accountOpenAdmin?.addEventListener('click', showAdminDialog);
+  adminDialog?.querySelectorAll('[data-close-admin]').forEach((btn) =>
+    btn.addEventListener('click', () => adminDialog.close())
+  );
+  adminDialog?.addEventListener('click', (event) => {
+    if (event.target === adminDialog) adminDialog.close();
+  });
+  adminStatusFilter?.addEventListener('change', renderAdminOrdersTable);
+  adminRefreshBtn?.addEventListener('click', () => void loadAdminDashboard());
 
   cartClear?.addEventListener('click', () => {
     clearCart(activeOwnerId());
@@ -482,85 +827,15 @@ export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
       resumeCheckoutAfterAuth = true;
       cartDialog.close();
       showAccountDialog('login');
-      setAccountMessage('Inicia sesión o crea tu cuenta en segundos para guardar tu pedido en Supabase.', 'info');
+      setAccountMessage('Inicia sesión o crea tu cuenta en segundos para pagar con Stripe y guardar tu pedido.', 'info');
       return;
     }
 
     renderOrderReview();
   });
 
-  document.getElementById('cart-confirm')?.addEventListener('click', async () => {
-    if (!currentUser || isSubmittingOrder) return;
-    const nombre = cartFirstName.value.trim();
-    const apellidos = cartLastName.value.trim();
-    const items = getCartSummary();
-    if (!nombre || !apellidos || !items.length) {
-      cartError.textContent = 'Completa tu nombre y apellidos y verifica que tu cesta tenga al menos un diseño.';
-      cartError.classList.remove('hidden');
-      return;
-    }
-
-    isSubmittingOrder = true;
-    const confirmButton = document.getElementById('cart-confirm');
-    confirmButton.disabled = true;
-    confirmButton.textContent = 'Guardando en Supabase...';
-
-    try {
-      localStorage.setItem(
-        `${CART_PROFILE_PREFIX}${encodeURIComponent(currentUser.id)}`,
-        JSON.stringify({ firstName: nombre, lastName: apellidos })
-      );
-      void upsertUserProfile({
-        userId: currentUser.id,
-        nombre,
-        apellidos,
-        email: currentUser.email
-      });
-
-      const result = await registrarPedidos(
-        items.map(({ product, quantity }) => ({
-          userId: currentUser.id,
-          nombre,
-          apellidos,
-          email: currentUser.email,
-          modelo: quantity > 1 ? `${product.name} × ${quantity}` : product.name,
-          precio: Number((product.price * quantity).toFixed(2)),
-          cantidad: quantity,
-          tags: product.tags,
-          estado: 'interesado_7_dias'
-        }))
-      );
-
-      if (!result.success) throw new Error(result.error || 'No se pudo registrar el pedido.');
-
-      clearCart(currentUser.id);
-      cartReviewView.hidden = true;
-      cartReviewView.classList.add('hidden');
-      cartReviewFooter.hidden = true;
-      cartReviewFooter.classList.add('hidden');
-      cartItemsView.hidden = false;
-      cartItemsView.classList.remove('hidden');
-      cartFooter.hidden = true;
-      cartFooter.classList.add('hidden');
-      cartSuccess.classList.remove('hidden');
-      cartClear.classList.add('hidden');
-      cartItems.replaceChildren();
-      cartEmpty.classList.add('hidden');
-      cartSubtitle.textContent = 'Solicitud registrada · sin cobro hoy';
-      updateCartBadge();
-
-      if (typeof window.confetti === 'function') {
-        window.confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
-      }
-    } catch (error) {
-      cartError.textContent = error.message || 'No se pudo registrar la solicitud. Inténtalo de nuevo.';
-      cartError.classList.remove('hidden');
-    } finally {
-      isSubmittingOrder = false;
-      confirmButton.disabled = false;
-      confirmButton.textContent = 'Confirmar solicitud';
-    }
-  });
+  cartPayStripe?.addEventListener('click', () => void saveOrderAndMaybePay({ useStripe: true }));
+  cartConfirmBtn?.addEventListener('click', () => void saveOrderAndMaybePay({ useStripe: false }));
 
   loginTab?.addEventListener('click', () => setAccountMode('login'));
   signupTab?.addEventListener('click', () => setAccountMode('signup'));
@@ -584,7 +859,7 @@ export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
     try {
       const { data, error } = await signInWithEmail(email, password);
       if (error) throw error;
-      showToast('Sesión iniciada correctamente');
+      showToast(isAdminUser(data.session?.user) ? 'Sesión de Administrador activada' : 'Sesión iniciada correctamente');
       await applySession(data.session);
     } catch (error) {
       setAccountMessage(translateAuthError(error), 'error');
@@ -630,7 +905,7 @@ export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
         loginEmailInput.value = email;
         setAccountMode('login');
         setAccountMessage(
-          'Cuenta creada. Revisa tu correo para confirmar el registro (si Supabase lo requiere) y después inicia sesión.',
+          'Cuenta creada. Revisa tu correo para confirmar el registro y luego inicia sesión (o desactiva "Confirm email" en Supabase Auth).',
           'info'
         );
       }
@@ -651,6 +926,7 @@ export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
     }
     currentUser = null;
     accountDialog.close();
+    if (adminDialog?.open) adminDialog.close();
     updateHeaderAccountUI();
     updateCartBadge();
     if (typeof onFavoritesChange === 'function') onFavoritesChange(getFavorites('guest'));
@@ -676,6 +952,7 @@ export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
   window.addToCartAndOpen = (productId) => handleAddToCart(productId, true);
   window.toggleFavorite = handleToggleFavorite;
   window.openAccountModal = showAccountDialog;
+  window.openAdminModal = showAdminDialog;
   window.openCart = showCartDialog;
 
   updateHeaderAccountUI();
@@ -687,6 +964,7 @@ export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
     });
     supabase.auth.getSession().then(({ data }) => {
       void applySession(data?.session || null);
+      void handleStripeReturn();
     });
   }
 

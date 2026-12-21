@@ -4,6 +4,12 @@ import { createClient } from '@supabase/supabase-js';
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://fxaswvfoebgmijbnpxfk.supabase.co';
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_cdOkM21VoQph4oLQnXE3sQ_l0x_8f43';
 
+export const ADMIN_EMAIL = 'mai.manguos@gmail.com';
+
+export function isAdminUser(user) {
+  return Boolean(user?.email && user.email.trim().toLowerCase() === ADMIN_EMAIL);
+}
+
 export const isSupabaseConfigured = Boolean(
   supabaseUrl &&
   supabaseAnonKey &&
@@ -108,10 +114,10 @@ export async function fetchUserOrders(userId) {
   try {
     const { data, error } = await supabase
       .from('orders')
-      .select('id, modelo, precio, cantidad, estado, created_at')
+      .select('id, modelo, precio, total, cantidad, estado, payment_status, created_at')
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
-      .limit(20);
+      .limit(25);
 
     if (error) {
       return { success: false, data: [], error: error.message };
@@ -119,6 +125,66 @@ export async function fetchUserOrders(userId) {
     return { success: true, data: data || [] };
   } catch (err) {
     return { success: false, data: [], error: err.message };
+  }
+}
+
+export async function fetchAdminDashboardData() {
+  if (!supabase) return { success: false, error: 'Supabase no está configurado.', orders: [], profiles: [] };
+  try {
+    const [ordersRes, profilesRes] = await Promise.all([
+      supabase
+        .from('orders')
+        .select('id, user_id, nombre, apellidos, email, modelo, precio, total, cantidad, estado, payment_status, stripe_session_id, created_at')
+        .order('created_at', { ascending: false })
+        .limit(250),
+      supabase
+        .from('profiles')
+        .select('id, nombre, apellidos, email, updated_at')
+        .order('updated_at', { ascending: false })
+        .limit(250)
+    ]);
+
+    if (ordersRes.error) {
+      return { success: false, error: ordersRes.error.message, orders: [], profiles: [] };
+    }
+    return {
+      success: true,
+      orders: ordersRes.data || [],
+      profiles: profilesRes.data || []
+    };
+  } catch (err) {
+    return { success: false, error: err.message, orders: [], profiles: [] };
+  }
+}
+
+export async function updateOrderStatus(orderId, { estado, payment_status }) {
+  if (!supabase || !orderId) return { success: false, error: 'Datos inválidos.' };
+  try {
+    const patch = {};
+    if (estado) patch.estado = estado;
+    if (payment_status) patch.payment_status = payment_status;
+    const { error } = await supabase.from('orders').update(patch).eq('id', orderId);
+    if (error) return { success: false, error: error.message };
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+export async function markOrdersPaid(orderIds, stripeSessionId) {
+  if (!supabase || !Array.isArray(orderIds) || !orderIds.length) return { success: false };
+  try {
+    const { error } = await supabase
+      .from('orders')
+      .update({
+        estado: 'pagado',
+        payment_status: 'pagado',
+        stripe_session_id: stripeSessionId || null
+      })
+      .in('id', orderIds);
+    return { success: !error, error: error?.message };
+  } catch (err) {
+    return { success: false, error: err.message };
   }
 }
 
@@ -162,18 +228,8 @@ export async function removeUserFavorite(userId, productId) {
   }
 }
 
-export async function registrarPedido({
-  userId,
-  nombre,
-  apellidos,
-  email,
-  modelo,
-  precio = 0,
-  cantidad = 1,
-  tags = [],
-  estado = 'interesado_7_dias'
-}) {
-  return registrarPedidos([{ userId, nombre, apellidos, email, modelo, precio, cantidad, tags, estado }]);
+export async function registrarPedido(pedido) {
+  return registrarPedidos([pedido]);
 }
 
 export async function registrarPedidos(pedidos) {
@@ -188,7 +244,8 @@ export async function registrarPedidos(pedidos) {
     precio = 0,
     cantidad = 1,
     tags = [],
-    estado = 'interesado_7_dias'
+    estado = 'interesado_7_dias',
+    paymentStatus = 'pendiente'
   }) => ({
     user_id: userId,
     nombre: nombre.trim(),
@@ -199,7 +256,8 @@ export async function registrarPedidos(pedidos) {
     precio,
     cantidad,
     tags,
-    estado: estado.trim()
+    estado: estado.trim(),
+    payment_status: paymentStatus
   }));
 
   if (!payload.length) return { success: false, error: 'La cesta está vacía.' };
@@ -207,16 +265,10 @@ export async function registrarPedidos(pedidos) {
   try {
     const { data, error } = await supabase.from('orders').insert(payload).select();
     if (error) {
-      // Fallback si la tabla antigua aún no tiene columnas precio/cantidad
-      const legacyPayload = payload.map(({ precio: _p, cantidad: _c, ...rest }) => rest);
-      const retry = await supabase.from('orders').insert(legacyPayload).select();
-      if (retry.error) {
-        console.error('[Supabase] Error al guardar pedidos:', retry.error.message);
-        return { success: false, error: retry.error.message };
-      }
-      return { success: true, data: retry.data };
+      console.error('[Supabase] Error al guardar pedidos:', error.message);
+      return { success: false, error: error.message };
     }
-    return { success: true, data };
+    return { success: true, data: data || [] };
   } catch (networkError) {
     console.error('[Supabase] Error de red al guardar pedidos:', networkError);
     return { success: false, error: networkError.message };
