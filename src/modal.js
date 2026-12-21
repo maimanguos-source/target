@@ -1,8 +1,29 @@
 import { getProductById } from './products.js';
-import { addToCart, clearCart, getCart, removeFromCart, updateCartQuantity } from './cart-store.js';
-import { registrarPedidos, supabase } from './supabase.js';
+import {
+  addToCart,
+  clearCart,
+  getCart,
+  getFavorites,
+  mergeGuestCartToUser,
+  removeFromCart,
+  saveFavorites,
+  toggleFavoriteLocal,
+  updateCartQuantity
+} from './cart-store.js';
+import {
+  addUserFavorite,
+  fetchUserFavorites,
+  fetchUserOrders,
+  registrarPedidos,
+  removeUserFavorite,
+  signInWithEmail,
+  signOutUser,
+  signUpWithEmail,
+  supabase,
+  translateAuthError,
+  upsertUserProfile
+} from './supabase.js';
 
-const PENDING_AUTH_KEY = 'targetsticker_pending_cart_auth';
 const CART_PROFILE_PREFIX = 'targetsticker_profile_';
 const euroFormatter = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR' });
 
@@ -16,36 +37,79 @@ function escapeHtml(value) {
   })[character]);
 }
 
-function normalizeEmailInput(input) {
-  input.value = input.value.trim().toLowerCase();
-  return input.checkValidity();
+function getInitials(user) {
+  const first = (user?.user_metadata?.nombre || '').trim();
+  const last = (user?.user_metadata?.apellidos || '').trim();
+  if (first || last) return `${first.charAt(0)}${last.charAt(0)}`.toUpperCase() || first.slice(0, 2).toUpperCase();
+  const email = (user?.email || 'U').trim();
+  return email.slice(0, 2).toUpperCase();
 }
 
-export function initCheckoutModal() {
+function getDisplayName(user) {
+  const first = (user?.user_metadata?.nombre || '').trim();
+  if (first) return first;
+  const email = (user?.email || '').trim();
+  return email ? email.split('@')[0] : 'Mi cuenta';
+}
+
+function showToast(message, actionLabel, onAction) {
+  const container = document.getElementById('marketplace-toast-container');
+  if (!container) return;
+
+  const toast = document.createElement('div');
+  toast.className = 'marketplace-toast';
+  toast.innerHTML = `
+    <span>${escapeHtml(message)}</span>
+    ${actionLabel ? `<button type="button" class="marketplace-toast-action">${escapeHtml(actionLabel)}</button>` : ''}
+  `;
+
+  if (actionLabel && typeof onAction === 'function') {
+    toast.querySelector('.marketplace-toast-action')?.addEventListener('click', () => {
+      onAction();
+      toast.remove();
+    });
+  }
+
+  container.appendChild(toast);
+  setTimeout(() => {
+    toast.classList.add('is-leaving');
+    setTimeout(() => toast.remove(), 220);
+  }, 3200);
+}
+
+export function initCheckoutModal({ onFavoritesChange, onAuthChange } = {}) {
   const accountDialog = document.getElementById('checkout-modal');
   const cartDialog = document.getElementById('cart-dialog');
   if (!accountDialog || !cartDialog) return;
 
-  const accountForm = document.getElementById('reservation-form');
-  const loginForm = document.getElementById('login-form');
+  const accountButton = document.getElementById('account-button');
+  const mobileAccountButton = document.getElementById('mobile-account-button');
+  const accountModalHeading = document.getElementById('modal-heading');
+  const accountModalSubtitle = document.getElementById('modal-subtitle');
   const accountAccess = document.getElementById('account-access');
+  const signedInView = document.getElementById('account-signed-in');
   const loginTab = document.getElementById('account-login-tab');
   const signupTab = document.getElementById('account-signup-tab');
+  const loginForm = document.getElementById('login-form');
+  const signupForm = document.getElementById('reservation-form');
   const loginEmailInput = document.getElementById('login-email');
   const loginPasswordInput = document.getElementById('login-password');
   const loginSubmit = document.getElementById('login-submit-btn');
-  const accountSubmit = document.getElementById('reservation-submit-btn');
-  const emailInput = document.getElementById('checkout-email');
-  const emailConfirmInput = document.getElementById('checkout-email-confirm');
-  const firstNameInput = document.getElementById('checkout-first-name');
-  const lastNameInput = document.getElementById('checkout-last-name');
-  const passwordInput = document.getElementById('checkout-password');
+  const signupEmailInput = document.getElementById('checkout-email');
+  const signupFirstNameInput = document.getElementById('checkout-first-name');
+  const signupLastNameInput = document.getElementById('checkout-last-name');
+  const signupPasswordInput = document.getElementById('checkout-password');
+  const signupSubmit = document.getElementById('reservation-submit-btn');
   const infoMessage = document.getElementById('modal-info-message');
   const errorMessage = document.getElementById('modal-error-message');
-  const accountReviewEmail = document.getElementById('account-review-email');
-  const signedInView = document.getElementById('account-signed-in');
+
+  const signedInAvatar = document.getElementById('account-avatar');
+  const signedInName = document.getElementById('account-signed-in-name');
+  const signedInEmail = document.getElementById('account-signed-in-email');
+  const accountOrdersList = document.getElementById('account-orders-list');
+  const accountOrdersCount = document.getElementById('account-orders-count');
   const signOutButton = document.getElementById('account-sign-out');
-  const accountSignedInEmail = document.getElementById('account-signed-in-email');
+
   const cartItems = document.getElementById('cart-items');
   const cartEmpty = document.getElementById('cart-empty');
   const cartSuccess = document.getElementById('cart-success');
@@ -64,17 +128,16 @@ export function initCheckoutModal() {
   const cartFirstName = document.getElementById('cart-first-name');
   const cartLastName = document.getElementById('cart-last-name');
   const cartCheckout = document.getElementById('cart-checkout');
+  const cartGuestNotice = document.getElementById('cart-guest-notice');
+
   let currentUser = null;
+  let accountMode = 'login';
   let isSubmittingAuth = false;
   let isSubmittingOrder = false;
-  let isCompletingSignIn = false;
-  let accountStep = 1;
-  let maxAccountStep = 1;
-  let accountMode = 'login';
+  let resumeCheckoutAfterAuth = false;
 
-  function getPendingAuth() {
-    const stored = localStorage.getItem(PENDING_AUTH_KEY);
-    return stored ? JSON.parse(stored) : null;
+  function activeOwnerId() {
+    return currentUser?.id || 'guest';
   }
 
   function setAccountMessage(message, type) {
@@ -84,71 +147,137 @@ export function initCheckoutModal() {
     if (type === 'error') errorMessage.textContent = message;
   }
 
-  function setAccountMode(mode) {
-    accountMode = mode;
-    const signingIn = mode === 'login';
-    loginForm.hidden = !signingIn;
-    loginForm.classList.toggle('hidden', !signingIn);
-    accountForm.hidden = signingIn;
-    accountForm.classList.toggle('hidden', signingIn);
-    loginTab.setAttribute('aria-selected', String(signingIn));
-    signupTab.setAttribute('aria-selected', String(!signingIn));
-    loginTab.classList.toggle('bg-brand-600', signingIn);
-    loginTab.classList.toggle('text-white', signingIn);
-    loginTab.classList.toggle('border', !signingIn);
-    loginTab.classList.toggle('border-slate-300', !signingIn);
-    loginTab.classList.toggle('text-slate-700', !signingIn);
-    signupTab.classList.toggle('bg-brand-600', !signingIn);
-    signupTab.classList.toggle('text-white', !signingIn);
-    signupTab.classList.toggle('border', signingIn);
-    signupTab.classList.toggle('border-slate-300', signingIn);
-    signupTab.classList.toggle('text-slate-700', signingIn);
-  }
-
-  function setAccountStep(step) {
-    accountStep = step;
+  function clearAccountMessages() {
     infoMessage.classList.add('hidden');
     errorMessage.classList.add('hidden');
-    accountDialog.querySelectorAll('[data-checkout-step]').forEach((tab) => {
-      const tabStep = Number(tab.dataset.checkoutStep);
-      const active = tabStep === step;
-      tab.classList.toggle('is-active', active);
-      tab.classList.toggle('is-complete', tabStep < step);
-      tab.setAttribute('aria-selected', String(active));
-      tab.tabIndex = active ? 0 : -1;
-      tab.disabled = tabStep > maxAccountStep;
-    });
-    accountDialog.querySelectorAll('[data-checkout-panel]').forEach((panel) => {
-      const active = Number(panel.dataset.checkoutPanel) === step;
-      panel.hidden = !active;
-      panel.classList.toggle('hidden', !active);
-    });
   }
 
-  function showAccountDialog() {
+  function setAccountMode(mode) {
+    accountMode = mode;
+    clearAccountMessages();
+    const isLogin = mode === 'login';
+
+    loginForm.hidden = !isLogin;
+    loginForm.classList.toggle('hidden', !isLogin);
+    signupForm.hidden = isLogin;
+    signupForm.classList.toggle('hidden', isLogin);
+
+    loginTab.setAttribute('aria-selected', String(isLogin));
+    signupTab.setAttribute('aria-selected', String(!isLogin));
+
+    loginTab.className = isLogin
+      ? 'rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition'
+      : 'rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50';
+    signupTab.className = !isLogin
+      ? 'rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition'
+      : 'rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600 transition hover:bg-slate-50';
+  }
+
+  function updateHeaderAccountUI() {
+    if (!accountButton) return;
     if (currentUser) {
+      const initials = getInitials(currentUser);
+      const name = getDisplayName(currentUser);
+      accountButton.innerHTML = `
+        <span class="relative inline-flex h-7 w-7 items-center justify-center rounded-full bg-brand-600 text-[11px] font-extrabold text-white">
+          ${escapeHtml(initials)}
+          <span class="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white bg-emerald-500"></span>
+        </span>
+        <span class="max-w-[7rem] truncate text-xs font-bold text-slate-800">${escapeHtml(name)}</span>
+      `;
+      if (mobileAccountButton) {
+        mobileAccountButton.textContent = `Mi cuenta (${currentUser.email})`;
+      }
+    } else {
+      accountButton.innerHTML = `
+        <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </span>
+        <span class="text-xs font-bold text-slate-700">Iniciar sesión</span>
+      `;
+      if (mobileAccountButton) {
+        mobileAccountButton.textContent = 'Iniciar sesión / Crear cuenta';
+      }
+    }
+  }
+
+  async function loadAccountOrders() {
+    if (!accountOrdersList || !currentUser) return;
+    accountOrdersList.innerHTML = '<p class="text-xs text-slate-500 py-3">Cargando tus pedidos desde Supabase...</p>';
+
+    const result = await fetchUserOrders(currentUser.id);
+    if (!result.success) {
+      accountOrdersList.innerHTML = `
+        <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+          Aún no pudimos leer el historial de pedidos. Si acabas de crear el proyecto en Supabase, ejecuta <code>supabase_schema.sql</code> en el SQL Editor.
+        </div>
+      `;
+      if (accountOrdersCount) accountOrdersCount.textContent = '0';
+      return;
+    }
+
+    const orders = result.data || [];
+    if (accountOrdersCount) accountOrdersCount.textContent = String(orders.length);
+
+    if (!orders.length) {
+      accountOrdersList.innerHTML = `
+        <div class="rounded-xl border border-dashed border-slate-200 bg-slate-50 p-5 text-center text-xs text-slate-500">
+          Todavía no tienes pedidos guardados. Añade diseños a tu cesta y confírmalos para verlos aquí.
+        </div>
+      `;
+      return;
+    }
+
+    accountOrdersList.innerHTML = orders
+      .map((order) => {
+        const dateStr = order.created_at
+          ? new Date(order.created_at).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' })
+          : '';
+        return `
+          <div class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3">
+            <div class="min-w-0">
+              <p class="truncate text-xs font-bold text-slate-900">${escapeHtml(order.modelo)}</p>
+              <p class="mt-0.5 text-[11px] text-slate-500">${escapeHtml(dateStr)} · <span class="font-semibold text-emerald-700">${escapeHtml(order.estado || 'registrado')}</span></p>
+            </div>
+            ${order.precio ? `<span class="shrink-0 text-xs font-extrabold text-slate-900">${euroFormatter.format(Number(order.precio))}</span>` : ''}
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  function showAccountDialog(preferredMode) {
+    if (preferredMode) accountMode = preferredMode;
+
+    if (currentUser) {
+      if (accountModalHeading) accountModalHeading.textContent = 'Mi cuenta en TargetSticker';
+      if (accountModalSubtitle) accountModalSubtitle.textContent = 'Sesión activa conectada con Supabase';
       signedInView.hidden = false;
       signedInView.classList.remove('hidden');
       accountAccess.hidden = true;
       accountAccess.classList.add('hidden');
-      accountSignedInEmail.textContent = currentUser.email || '';
+      if (signedInAvatar) signedInAvatar.textContent = getInitials(currentUser);
+      const fullName = [currentUser.user_metadata?.nombre, currentUser.user_metadata?.apellidos].filter(Boolean).join(' ');
+      if (signedInName) signedInName.textContent = fullName || getDisplayName(currentUser);
+      if (signedInEmail) signedInEmail.textContent = currentUser.email || '';
+      void loadAccountOrders();
     } else {
+      if (accountModalHeading) accountModalHeading.textContent = 'Accede a tu cuenta';
+      if (accountModalSubtitle) accountModalSubtitle.textContent = 'Guarda tus favoritos, sincroniza tu cesta y gestiona tus pedidos';
       signedInView.hidden = true;
       signedInView.classList.add('hidden');
       accountAccess.hidden = false;
       accountAccess.classList.remove('hidden');
       setAccountMode(accountMode);
-      maxAccountStep = 1;
-      setAccountStep(1);
     }
+
     if (!accountDialog.open) accountDialog.showModal();
   }
 
   function getCartSummary() {
-    if (!currentUser) return [];
-    return getCart(currentUser.id)
+    return getCart(activeOwnerId())
       .map((item) => ({ ...item, product: getProductById(item.productId) }))
-      .filter((item) => item.product.id === item.productId);
+      .filter((item) => item.product && item.product.id === item.productId);
   }
 
   function getSummaryTotal(items) {
@@ -156,76 +285,86 @@ export function initCheckoutModal() {
   }
 
   function updateCartBadge() {
-    const count = currentUser
-      ? getCart(currentUser.id).reduce((total, item) => total + item.quantity, 0)
-      : 0;
-    cartCount.textContent = String(count);
-    cartCount.classList.toggle('is-empty', count === 0);
-    cartCheckout.disabled = count === 0;
+    const count = getCart(activeOwnerId()).reduce((total, item) => total + item.quantity, 0);
+    if (cartCount) {
+      cartCount.textContent = String(count);
+      cartCount.classList.toggle('is-empty', count === 0);
+    }
+    if (cartCheckout) cartCheckout.disabled = count === 0;
   }
 
   function renderCart() {
-    if (!currentUser) {
-      cartItems.replaceChildren();
-      cartEmpty.classList.remove('hidden');
-      cartItems.classList.add('hidden');
-      cartTotal.textContent = euroFormatter.format(0);
-      cartSubtotal.textContent = euroFormatter.format(0);
-      cartSubtitle.textContent = 'Inicia sesión para ver tu cesta';
-      cartClear.classList.add('hidden');
-      updateCartBadge();
-      return;
-    }
-
     const items = getCartSummary();
     const total = getSummaryTotal(items);
+    const totalUnits = items.reduce((sum, item) => sum + item.quantity, 0);
+
     cartItems.classList.toggle('hidden', items.length === 0);
     cartEmpty.classList.toggle('hidden', items.length !== 0);
     cartSuccess.classList.add('hidden');
     cartTotal.textContent = euroFormatter.format(total);
     cartSubtotal.textContent = euroFormatter.format(total);
     cartClear.classList.toggle('hidden', items.length === 0);
-    cartSubtitle.textContent = `${items.reduce((sum, item) => sum + item.quantity, 0)} ${items.length === 1 ? 'artículo' : 'artículos'} · envío gratis`;
-    cartItems.innerHTML = items.map(({ product, quantity }) => `
+    cartSubtitle.textContent = totalUnits
+      ? `${totalUnits} ${totalUnits === 1 ? 'diseño' : 'diseños'} · envío gratis`
+      : 'Añade tus diseños favoritos';
+
+    if (cartGuestNotice) {
+      cartGuestNotice.classList.toggle('hidden', Boolean(currentUser) || items.length === 0);
+    }
+
+    cartItems.innerHTML = items
+      .map(
+        ({ product, quantity }) => `
       <article class="cart-line">
         <img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" class="cart-line-image" />
         <div class="min-w-0 flex-1">
-          <h3 class="line-clamp-2 text-sm font-bold text-slate-900">${escapeHtml(product.name)}</h3>
-          <p class="mt-1 text-xs font-semibold text-slate-500">${product.priceFormatted} por unidad <span class="font-medium text-emerald-700">· envío gratis</span></p>
+          <h3 class="line-clamp-2 text-xs font-extrabold text-slate-900">${escapeHtml(product.name)}</h3>
+          <p class="mt-1 text-[11px] font-semibold text-slate-500">${product.priceFormatted} / ud · <span class="text-emerald-700">envío gratis</span></p>
           <div class="mt-2 flex items-center gap-2">
             <button type="button" class="cart-quantity-button" data-quantity="${escapeHtml(product.id)}" data-change="-1" aria-label="Quitar una unidad">−</button>
             <span class="min-w-5 text-center text-xs font-bold">${quantity}</span>
             <button type="button" class="cart-quantity-button" data-quantity="${escapeHtml(product.id)}" data-change="1" aria-label="Añadir una unidad">+</button>
-            <button type="button" class="ml-auto text-xs font-semibold text-slate-500 underline hover:text-rose-600" data-remove="${escapeHtml(product.id)}">Quitar</button>
+            <button type="button" class="ml-auto text-xs font-semibold text-slate-400 hover:text-rose-600" data-remove="${escapeHtml(product.id)}">Quitar</button>
           </div>
         </div>
         <strong class="shrink-0 text-sm font-black text-slate-900">${euroFormatter.format(product.price * quantity)}</strong>
       </article>
-    `).join('');
+    `
+      )
+      .join('');
+
     cartItems.querySelectorAll('[data-quantity]').forEach((button) => {
       button.addEventListener('click', () => {
-        const item = getCart(currentUser.id).find((entry) => entry.productId === button.dataset.quantity);
-        if (item) updateCartQuantity(currentUser.id, item.productId, item.quantity + Number(button.dataset.change));
+        const owner = activeOwnerId();
+        const item = getCart(owner).find((entry) => entry.productId === button.dataset.quantity);
+        if (item) updateCartQuantity(owner, item.productId, item.quantity + Number(button.dataset.change));
         renderCart();
       });
     });
+
     cartItems.querySelectorAll('[data-remove]').forEach((button) => {
       button.addEventListener('click', () => {
-        removeFromCart(currentUser.id, button.dataset.remove);
+        removeFromCart(activeOwnerId(), button.dataset.remove);
         renderCart();
       });
     });
+
     updateCartBadge();
   }
 
   function renderOrderReview() {
+    if (!currentUser) return;
     const items = getCartSummary();
-    cartReviewItems.innerHTML = items.map(({ product, quantity }) => `
+    cartReviewItems.innerHTML = items
+      .map(
+        ({ product, quantity }) => `
       <div class="flex items-start justify-between gap-3 text-xs">
         <span class="text-slate-600">${quantity} × ${escapeHtml(product.name)}</span>
         <strong class="shrink-0 text-slate-900">${euroFormatter.format(product.price * quantity)}</strong>
       </div>
-    `).join('');
+    `
+      )
+      .join('');
     cartReviewTotal.textContent = euroFormatter.format(getSummaryTotal(items));
     const profile = JSON.parse(localStorage.getItem(`${CART_PROFILE_PREFIX}${encodeURIComponent(currentUser.id)}`) || 'null');
     cartFirstName.value = profile?.firstName || currentUser.user_metadata?.nombre || '';
@@ -239,7 +378,7 @@ export function initCheckoutModal() {
     cartReviewView.classList.remove('hidden');
     cartReviewFooter.hidden = false;
     cartReviewFooter.classList.remove('hidden');
-    cartSubtitle.textContent = 'Confirma tu solicitud';
+    cartSubtitle.textContent = 'Confirma tu solicitud de pedido';
   }
 
   function showCartDialog() {
@@ -256,103 +395,107 @@ export function initCheckoutModal() {
     if (!cartDialog.open) cartDialog.showModal();
   }
 
-  async function completeSignIn(session) {
-    currentUser = session?.user || null;
-    updateCartBadge();
-    if (!currentUser) return;
-
-    const pending = getPendingAuth();
-    if (!pending) {
-      if (accountDialog.open) showAccountDialog();
-      return;
+  async function syncFavoritesOnLogin(userId) {
+    const guestFavs = getFavorites('guest');
+    const localUserFavs = getFavorites(userId);
+    const remoteRes = await fetchUserFavorites(userId);
+    const merged = [...new Set([...(remoteRes.data || []), ...localUserFavs, ...guestFavs])];
+    saveFavorites(userId, merged);
+    if (guestFavs.length) {
+      saveFavorites('guest', []);
+      await Promise.all(guestFavs.map((pid) => addUserFavorite(userId, pid)));
     }
-    if (pending?.email?.toLowerCase() === currentUser.email?.toLowerCase()) {
-      if (isCompletingSignIn) return;
-      isCompletingSignIn = true;
-      try {
-        if (pending.firstName || pending.lastName) {
-          localStorage.setItem(`${CART_PROFILE_PREFIX}${encodeURIComponent(currentUser.id)}`, JSON.stringify({
-            firstName: pending.firstName || currentUser.user_metadata?.nombre || '',
-            lastName: pending.lastName || currentUser.user_metadata?.apellidos || ''
-          }));
-        }
-        if (pending.productId) addToCart(currentUser.id, pending.productId);
-        localStorage.removeItem(PENDING_AUTH_KEY);
-        accountDialog.close();
-        showCartDialog();
-      } catch (error) {
-        console.error('No se pudo restaurar la cesta después del inicio de sesión:', error);
-        setAccountMessage(error.message || 'No se pudo recuperar la cesta. Inténtalo de nuevo.', 'error');
-        return;
-      } finally {
-        isCompletingSignIn = false;
-      }
-    }
+    if (typeof onFavoritesChange === 'function') onFavoritesChange(merged);
   }
 
-  function openAccountForAdd(productId) {
-    if (!supabase) {
-      showAccountDialog();
-      setAccountMessage('El inicio de sesión no está configurado. No se puede guardar tu cesta ahora.', 'error');
-      return;
-    }
-
+  async function handleToggleFavorite(productId) {
+    const owner = activeOwnerId();
+    const { added, favorites } = toggleFavoriteLocal(owner, productId);
     if (currentUser) {
-      try {
-        addToCart(currentUser.id, productId);
-        showCartDialog();
-      } catch (error) {
-        showAccountDialog();
-        setAccountMessage(error.message, 'error');
-      }
-      return;
+      if (added) void addUserFavorite(currentUser.id, productId);
+      else void removeUserFavorite(currentUser.id, productId);
     }
+    if (typeof onFavoritesChange === 'function') onFavoritesChange(favorites);
+    const product = getProductById(productId);
+    showToast(added ? `Guardado en favoritos: ${product.name.slice(0, 32)}…` : 'Eliminado de favoritos');
+    return added;
+  }
 
-    try {
-      localStorage.setItem(PENDING_AUTH_KEY, JSON.stringify({ productId }));
-      showAccountDialog();
-    } catch (error) {
-      showAccountDialog();
-      setAccountMessage(error.message || 'No se pudo guardar el diseño. Revisa el almacenamiento del navegador.', 'error');
+  function handleAddToCart(productId, openDrawer = false) {
+    const owner = activeOwnerId();
+    addToCart(owner, productId, 1);
+    updateCartBadge();
+    const product = getProductById(productId);
+    if (openDrawer) {
+      showCartDialog();
+    } else {
+      showToast(`Añadido a la cesta: ${product.name.slice(0, 30)}…`, 'Ver cesta', showCartDialog);
     }
   }
 
-  document.getElementById('cart-button').addEventListener('click', showCartDialog);
-  cartClear.addEventListener('click', () => {
-    if (!currentUser) return;
-    clearCart(currentUser.id);
-    renderCart();
-  });
-  document.getElementById('account-button').addEventListener('click', showAccountDialog);
-  document.getElementById('mobile-account-button').addEventListener('click', () => {
-    document.getElementById('mobile-nav').classList.add('hidden');
+  async function applySession(session) {
+    const previousId = currentUser?.id || null;
+    currentUser = session?.user || null;
+
+    if (currentUser && currentUser.id !== previousId) {
+      mergeGuestCartToUser(currentUser.id);
+      await syncFavoritesOnLogin(currentUser.id);
+    }
+
+    updateHeaderAccountUI();
+    updateCartBadge();
+    if (typeof onAuthChange === 'function') onAuthChange(currentUser);
+
+    if (currentUser && resumeCheckoutAfterAuth) {
+      resumeCheckoutAfterAuth = false;
+      if (accountDialog.open) accountDialog.close();
+      showCartDialog();
+      if (getCartSummary().length) renderOrderReview();
+    } else if (currentUser && accountDialog.open) {
+      showAccountDialog();
+    }
+  }
+
+  // Event bindings
+  document.getElementById('cart-button')?.addEventListener('click', showCartDialog);
+  accountButton?.addEventListener('click', () => showAccountDialog());
+  mobileAccountButton?.addEventListener('click', () => {
+    document.getElementById('mobile-nav')?.classList.add('hidden');
     showAccountDialog();
   });
-  cartDialog.querySelectorAll('[data-close-cart]').forEach((button) => button.addEventListener('click', () => cartDialog.close()));
-  document.getElementById('cart-back').addEventListener('click', showCartDialog);
-  cartCheckout.addEventListener('click', () => {
-    if (!currentUser) {
-      cartDialog.close();
-      showAccountDialog();
-      return;
-    }
+
+  cartClear?.addEventListener('click', () => {
+    clearCart(activeOwnerId());
+    renderCart();
+  });
+
+  cartDialog.querySelectorAll('[data-close-cart]').forEach((btn) =>
+    btn.addEventListener('click', () => cartDialog.close())
+  );
+  document.getElementById('cart-back')?.addEventListener('click', showCartDialog);
+
+  cartCheckout?.addEventListener('click', () => {
     const items = getCartSummary();
     if (!items.length) return;
+
+    if (!currentUser) {
+      resumeCheckoutAfterAuth = true;
+      cartDialog.close();
+      showAccountDialog('login');
+      setAccountMessage('Inicia sesión o crea tu cuenta en segundos para guardar tu pedido en Supabase.', 'info');
+      return;
+    }
+
     renderOrderReview();
   });
 
-  document.getElementById('cart-confirm').addEventListener('click', async () => {
+  document.getElementById('cart-confirm')?.addEventListener('click', async () => {
     if (!currentUser || isSubmittingOrder) return;
-    if (!supabase) {
-      cartError.textContent = 'El registro de solicitudes no está disponible ahora. Inténtalo más tarde.';
-      cartError.classList.remove('hidden');
-      return;
-    }
     const nombre = cartFirstName.value.trim();
     const apellidos = cartLastName.value.trim();
     const items = getCartSummary();
     if (!nombre || !apellidos || !items.length) {
-      cartError.textContent = 'Añade tu nombre y apellidos y revisa que tu cesta tenga algún diseño.';
+      cartError.textContent = 'Completa tu nombre y apellidos y verifica que tu cesta tenga al menos un diseño.';
       cartError.classList.remove('hidden');
       return;
     }
@@ -360,18 +503,36 @@ export function initCheckoutModal() {
     isSubmittingOrder = true;
     const confirmButton = document.getElementById('cart-confirm');
     confirmButton.disabled = true;
-    confirmButton.textContent = 'Guardando solicitud...';
+    confirmButton.textContent = 'Guardando en Supabase...';
+
     try {
-      const result = await registrarPedidos(items.map(({ product, quantity }) => ({
+      localStorage.setItem(
+        `${CART_PROFILE_PREFIX}${encodeURIComponent(currentUser.id)}`,
+        JSON.stringify({ firstName: nombre, lastName: apellidos })
+      );
+      void upsertUserProfile({
         userId: currentUser.id,
         nombre,
         apellidos,
-        email: currentUser.email,
-        modelo: quantity > 1 ? `${product.name} × ${quantity}` : product.name,
-        tags: product.tags,
-        estado: 'interesado_7_dias'
-      })));
-      if (!result.success) throw new Error(result.error || 'No se pudo registrar la solicitud.');
+        email: currentUser.email
+      });
+
+      const result = await registrarPedidos(
+        items.map(({ product, quantity }) => ({
+          userId: currentUser.id,
+          nombre,
+          apellidos,
+          email: currentUser.email,
+          modelo: quantity > 1 ? `${product.name} × ${quantity}` : product.name,
+          precio: Number((product.price * quantity).toFixed(2)),
+          cantidad: quantity,
+          tags: product.tags,
+          estado: 'interesado_7_dias'
+        }))
+      );
+
+      if (!result.success) throw new Error(result.error || 'No se pudo registrar el pedido.');
+
       clearCart(currentUser.id);
       cartReviewView.hidden = true;
       cartReviewView.classList.add('hidden');
@@ -382,14 +543,16 @@ export function initCheckoutModal() {
       cartFooter.hidden = true;
       cartFooter.classList.add('hidden');
       cartSuccess.classList.remove('hidden');
-      cartSuccess.classList.add('block');
       cartClear.classList.add('hidden');
       cartItems.replaceChildren();
       cartEmpty.classList.add('hidden');
       cartSubtitle.textContent = 'Solicitud registrada · sin cobro hoy';
       updateCartBadge();
+
+      if (typeof window.confetti === 'function') {
+        window.confetti({ particleCount: 70, spread: 60, origin: { y: 0.7 } });
+      }
     } catch (error) {
-      console.error('Error al confirmar la solicitud de la cesta:', error);
       cartError.textContent = error.message || 'No se pudo registrar la solicitud. Inténtalo de nuevo.';
       cartError.classList.remove('hidden');
     } finally {
@@ -399,186 +562,136 @@ export function initCheckoutModal() {
     }
   });
 
-  accountForm.querySelectorAll('[data-checkout-step]').forEach((tab) => {
-    tab.addEventListener('click', () => {
-      const step = Number(tab.dataset.checkoutStep);
-      if (step <= maxAccountStep) setAccountStep(step);
-    });
-  });
-  accountForm.querySelectorAll('[data-step-next]').forEach((button) => {
-    button.addEventListener('click', () => {
-      if (accountStep === 1 && !normalizeEmailInput(emailInput)) {
-        emailInput.reportValidity();
-        return;
-      }
-      if (accountStep === 2) {
-        const validEmail = normalizeEmailInput(emailInput);
-        const validRepeatedEmail = normalizeEmailInput(emailConfirmInput);
-        if (!validEmail || !validRepeatedEmail) {
-          emailConfirmInput.reportValidity();
-          return;
-        }
-        if (emailInput.value !== emailConfirmInput.value) {
-          setAccountMessage('Los correos no coinciden. Escríbelos igual para continuar.', 'error');
-          emailConfirmInput.focus();
-          return;
-        }
-      }
-      if (accountStep === 3 && (!firstNameInput.value.trim() || !lastNameInput.value.trim() || !passwordInput.value.trim())) {
-        setAccountMessage('Escribe tu nombre, apellidos y contraseña para continuar.', 'error');
-        return;
-      }
-      maxAccountStep = Math.max(maxAccountStep, Number(button.dataset.stepNext));
-      accountReviewEmail.textContent = emailInput.value.trim();
-      setAccountStep(Number(button.dataset.stepNext));
-    });
-  });
-  accountForm.querySelectorAll('[data-step-back]').forEach((button) => {
-    button.addEventListener('click', () => setAccountStep(Number(button.dataset.stepBack)));
-  });
+  loginTab?.addEventListener('click', () => setAccountMode('login'));
+  signupTab?.addEventListener('click', () => setAccountMode('signup'));
 
-  accountForm.addEventListener('submit', async (event) => {
+  loginForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (!supabase) {
-      setAccountMessage('El inicio de sesión no está configurado ahora. Inténtalo más tarde.', 'error');
-      return;
-    }
     if (isSubmittingAuth) return;
-    const validEmail = normalizeEmailInput(emailInput);
-    const validRepeatedEmail = normalizeEmailInput(emailConfirmInput);
-    const email = emailInput.value;
-    const repeatedEmail = emailConfirmInput.value;
-    const firstName = firstNameInput.value.trim();
-    const lastName = lastNameInput.value.trim();
-    const password = passwordInput.value;
 
-    if (!validEmail || !validRepeatedEmail) {
-      setAccountMessage('Escribe un correo válido en ambos campos.', 'error');
-      return;
-    }
-    if (email !== repeatedEmail) {
-      setAccountMessage('Los correos no coinciden. Escríbelos igual antes de continuar.', 'error');
-      emailConfirmInput.focus();
-      return;
-    }
-    if (!firstName || !lastName || !password) {
-      setAccountMessage('Revisa tu nombre, apellidos y contraseña antes de continuar.', 'error');
-      return;
-    }
-    if (password.length < 6) {
-      setAccountMessage('La contraseña debe tener al menos 6 caracteres.', 'error');
-      passwordInput.focus();
-      return;
-    }
-
-    isSubmittingAuth = true;
-    accountSubmit.disabled = true;
-    accountSubmit.textContent = 'Creando cuenta...';
-    try {
-      const pending = getPendingAuth() || {};
-      localStorage.setItem(PENDING_AUTH_KEY, JSON.stringify({ ...pending, firstName, lastName, email }));
-      const { data, error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: { nombre: firstName, apellidos: lastName }
-        }
-      });
-      if (error) throw error;
-      if (data?.session) {
-        setAccountMessage('Cuenta creada. Ya puedes seguir con tu cesta.', 'info');
-      } else {
-        loginEmailInput.value = email;
-        setAccountMode('login');
-        setAccountMessage('Cuenta creada. Si Supabase te pide confirmar el correo, confírmalo y luego inicia sesión con tu contraseña.', 'info');
-      }
-    } catch (error) {
-      console.error('No se pudo crear la cuenta:', error);
-      setAccountMessage(error.message || 'No se pudo crear la cuenta. Comprueba los datos e inténtalo de nuevo.', 'error');
-    } finally {
-      isSubmittingAuth = false;
-      accountSubmit.disabled = false;
-      accountSubmit.textContent = 'Crear cuenta';
-    }
-  });
-
-  signOutButton.addEventListener('click', async () => {
-    if (!supabase) return;
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      setAccountMessage(error.message || 'No se pudo cerrar sesión.', 'error');
-      return;
-    }
-    currentUser = null;
-    accountDialog.close();
-    updateCartBadge();
-  });
-
-  accountDialog.querySelector('#modal-close-btn').addEventListener('click', () => accountDialog.close());
-  accountDialog.addEventListener('click', (event) => {
-    if (event.target === accountDialog) accountDialog.close();
-  });
-  cartDialog.addEventListener('click', (event) => {
-    if (event.target === cartDialog) cartDialog.close();
-  });
-  window.addToCart = openAccountForAdd;
-  window.openCheckoutModal = openAccountForAdd;
-  window.openCart = showCartDialog;
-  window.addEventListener('targetsticker:cart-updated', (event) => {
-    if (event.detail.userId === currentUser?.id) updateCartBadge();
-  });
-
-  updateCartBadge();
-  loginTab.addEventListener('click', () => setAccountMode('login'));
-  signupTab.addEventListener('click', () => setAccountMode('signup'));
-  loginForm.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (!supabase) {
-      setAccountMessage('El inicio de sesión no está configurado ahora. Inténtalo más tarde.', 'error');
-      return;
-    }
-
-    const validEmail = normalizeEmailInput(loginEmailInput);
-    const email = loginEmailInput.value;
+    const email = loginEmailInput.value.trim().toLowerCase();
     const password = loginPasswordInput.value;
-    if (!validEmail || !password) {
-      setAccountMessage('Escribe un correo válido y tu contraseña para iniciar sesión.', 'error');
+    if (!email || !password) {
+      setAccountMessage('Introduce tu correo y contraseña para iniciar sesión.', 'error');
       return;
     }
-    if (isSubmittingAuth) return;
 
     isSubmittingAuth = true;
     loginSubmit.disabled = true;
     loginSubmit.textContent = 'Iniciando sesión...';
+    clearAccountMessages();
+
     try {
-      const pending = getPendingAuth();
-      if (pending?.productId) {
-        localStorage.setItem(PENDING_AUTH_KEY, JSON.stringify({ ...pending, email }));
-      }
-      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+      const { data, error } = await signInWithEmail(email, password);
       if (error) throw error;
-      await completeSignIn(data.session);
+      showToast('Sesión iniciada correctamente');
+      await applySession(data.session);
     } catch (error) {
-      console.error('No se pudo iniciar sesión:', error);
-      setAccountMessage(error.message || 'No se pudo iniciar sesión. Comprueba el correo y la contraseña.', 'error');
+      setAccountMessage(translateAuthError(error), 'error');
     } finally {
       isSubmittingAuth = false;
       loginSubmit.disabled = false;
       loginSubmit.textContent = 'Iniciar sesión';
     }
   });
+
+  signupForm?.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    if (isSubmittingAuth) return;
+
+    const nombre = signupFirstNameInput.value.trim();
+    const apellidos = signupLastNameInput.value.trim();
+    const email = signupEmailInput.value.trim().toLowerCase();
+    const password = signupPasswordInput.value;
+
+    if (!nombre || !apellidos || !email) {
+      setAccountMessage('Completa tu nombre, apellidos y correo electrónico.', 'error');
+      return;
+    }
+    if (password.length < 6) {
+      setAccountMessage('La contraseña debe tener al menos 6 caracteres.', 'error');
+      signupPasswordInput.focus();
+      return;
+    }
+
+    isSubmittingAuth = true;
+    signupSubmit.disabled = true;
+    signupSubmit.textContent = 'Creando cuenta...';
+    clearAccountMessages();
+
+    try {
+      const { data, error } = await signUpWithEmail({ email, password, nombre, apellidos });
+      if (error) throw error;
+
+      if (data?.session) {
+        showToast(`¡Bienvenido, ${nombre}! Tu cuenta ya está activa.`);
+        await applySession(data.session);
+      } else {
+        loginEmailInput.value = email;
+        setAccountMode('login');
+        setAccountMessage(
+          'Cuenta creada. Revisa tu correo para confirmar el registro (si Supabase lo requiere) y después inicia sesión.',
+          'info'
+        );
+      }
+    } catch (error) {
+      setAccountMessage(translateAuthError(error), 'error');
+    } finally {
+      isSubmittingAuth = false;
+      signupSubmit.disabled = false;
+      signupSubmit.textContent = 'Crear cuenta gratis';
+    }
+  });
+
+  signOutButton?.addEventListener('click', async () => {
+    const { error } = await signOutUser();
+    if (error) {
+      setAccountMessage(translateAuthError(error), 'error');
+      return;
+    }
+    currentUser = null;
+    accountDialog.close();
+    updateHeaderAccountUI();
+    updateCartBadge();
+    if (typeof onFavoritesChange === 'function') onFavoritesChange(getFavorites('guest'));
+    if (typeof onAuthChange === 'function') onAuthChange(null);
+    showToast('Has cerrado sesión');
+  });
+
+  accountDialog.querySelector('#modal-close-btn')?.addEventListener('click', () => {
+    resumeCheckoutAfterAuth = false;
+    accountDialog.close();
+  });
+  accountDialog.addEventListener('click', (event) => {
+    if (event.target === accountDialog) {
+      resumeCheckoutAfterAuth = false;
+      accountDialog.close();
+    }
+  });
+  cartDialog.addEventListener('click', (event) => {
+    if (event.target === cartDialog) cartDialog.close();
+  });
+
+  window.addToCart = (productId) => handleAddToCart(productId, false);
+  window.addToCartAndOpen = (productId) => handleAddToCart(productId, true);
+  window.toggleFavorite = handleToggleFavorite;
+  window.openAccountModal = showAccountDialog;
+  window.openCart = showCartDialog;
+
+  updateHeaderAccountUI();
+  updateCartBadge();
+
   if (supabase) {
     supabase.auth.onAuthStateChange((_event, session) => {
-      void completeSignIn(session);
+      void applySession(session);
     });
-    supabase.auth.getSession().then(({ data, error }) => {
-      if (error) {
-        console.error('No se pudo recuperar la sesión:', error);
-        return;
-      }
-      currentUser = data.session?.user || null;
-      updateCartBadge();
-      if (currentUser && getPendingAuth()) void completeSignIn(data.session);
+    supabase.auth.getSession().then(({ data }) => {
+      void applySession(data?.session || null);
     });
   }
+
+  return {
+    getActiveFavorites: () => getFavorites(activeOwnerId()),
+    getCurrentUser: () => currentUser
+  };
 }

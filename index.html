@@ -10,18 +10,16 @@
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TargetSticker — Personaliza tu tarjeta con estilo | Pegatinas de Vinilo Premium</title>
-    <meta name="description" content="Pegatinas premium para tarjetas de crédito y débito, resistentes al agua y compatibles con contactless. Elige entre 134 diseños con envío gratis." />
-    
-    <!-- Favicon -->
+    <title>TargetSticker Marketplace — 134 Skins Premium para Tarjetas | Envío Gratis</title>
+    <meta name="description" content="Marketplace de pegatinas premium para tarjetas de crédito y débito, resistentes al agua y compatibles con contactless. Elige entre 134 diseños con envío gratis." />
     <link rel="icon" type="image/png" href="./mascot.png" />
-    
+
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet" />
 
-    <!-- Tailwind CSS (CDN con Paleta Blanco y Azul) -->
+    <!-- Tailwind CSS CDN fallback -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
       tailwind.config = {
@@ -48,138 +46,94 @@
             boxShadow: {
               'card': '0 4px 20px -2px rgba(37, 99, 235, 0.08), 0 2px 6px -1px rgba(0, 0, 0, 0.04)',
               'card-hover': '0 20px 35px -4px rgba(37, 99, 235, 0.14), 0 8px 16px -2px rgba(0, 0, 0, 0.06)',
-            },
-            animation: {
-              'float': 'float 4s ease-in-out infinite',
-            },
-            keyframes: {
-              float: {
-                '0%, 100%': { transform: 'translateY(0px) rotate(0deg)' },
-                '50%': { transform: 'translateY(-8px) rotate(2deg)' }
-              }
             }
           }
         }
       }
     </script>
-
-    <!-- Librerías externas vía CDN -->
-    <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.min.js"></script>
-
-    <!-- Estilos Críticos -->
-    <style>
-      html {
-        scroll-behavior: smooth;
-        font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-        background-color: #ffffff;
-        color: #0f172a;
-      }
-
-      body {
-        background-color: #ffffff;
-        color: #0f172a;
-        margin: 0;
-        padding: 0;
-        overflow-x: hidden;
-      }
-
-      /* Native <dialog> Modal Styles */
-      dialog:modal {
-        overscroll-behavior: contain;
-      }
-
-      dialog::backdrop {
-        overflow: hidden;
-        overscroll-behavior: contain;
-        background-color: rgba(15, 23, 42, 0.45);
-        backdrop-filter: blur(6px);
-        -webkit-backdrop-filter: blur(6px);
-      }
-
-      /* Sticker Badges Blanco y Azul */
-      .sticker-badge {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.375rem;
-        padding: 0.25rem 0.75rem;
-        font-size: 0.75rem;
-        font-weight: 800;
-        text-transform: uppercase;
-        letter-spacing: 0.05em;
-        border-radius: 9999px;
-        transition: transform 0.15s ease, box-shadow 0.15s ease;
-      }
-
-      /* Custom scrollbar */
-      ::-webkit-scrollbar {
-        width: 8px;
-      }
-      ::-webkit-scrollbar-track {
-        background: #f8fafc;
-      }
-      ::-webkit-scrollbar-thumb {
-        background: #cbd5e1;
-        border-radius: 4px;
-      }
-      ::-webkit-scrollbar-thumb:hover {
-        background: #94a3b8;
-      }
-    </style>
   </head>
-  <body class="bg-white text-slate-900 min-h-screen flex flex-col font-sans antialiased selection:bg-brand-600 selection:text-white">
-    
-    <!-- Top Announcement Bar (Azul y Blanco) -->
-    <div class="bg-brand-600 text-white font-bold text-xs py-2.5 px-4 text-center tracking-wide flex items-center justify-center gap-2 shadow-sm">
-      <span class="inline-block animate-pulse">⚡</span>
-      <span>Diseños desde 7,99€ · Envío gratis</span>
-      <span class="hidden sm:inline font-normal opacity-90">• En todos los modelos</span>
+
+  <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col font-sans antialiased selection:bg-brand-600 selection:text-white">
+    <!-- Top Marketplace Announcement Bar -->
+    <div class="bg-slate-950 text-white text-xs py-2 px-4 text-center tracking-wide flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+      <span class="font-bold text-emerald-400">⚡ Envío gratis en los 134 diseños</span>
+      <span class="hidden sm:inline text-slate-400">•</span>
+      <span class="text-slate-200">Vinilo polimérico 80µm compatible con cajeros &amp; contactless</span>
+      <span class="hidden md:inline text-slate-400">•</span>
+      <span class="hidden md:inline text-blue-300 font-semibold">Guarda favoritos y pedidos con tu cuenta</span>
     </div>
 
-    <!-- 1. NAVBAR FIJO (Blanco y Azul) -->
-    <header class="sticky top-0 z-40 w-full backdrop-blur-md bg-white/95 border-b border-slate-200/90 transition-colors">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-        
-        <!-- Logo con Mascota Retro 1950s y Nombre -->
-        <a href="#" class="group flex items-center gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 rounded-xl p-1">
-          <div class="relative w-12 h-12 flex items-center justify-center shrink-0">
-            <img 
-              src="./mascot.png" 
-              alt="Mascota oficial TargetSticker" 
-              class="w-full h-full object-contain filter drop-shadow-[0_2px_6px_rgba(37,99,235,0.25)] group-hover:scale-105 group-hover:-rotate-3 transition-transform duration-300"
-            />
+    <!-- Sticky Marketplace Header -->
+    <header class="sticky top-0 z-40 w-full backdrop-blur-md bg-white/95 border-b border-slate-200 shadow-xs">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-18 py-3 flex items-center justify-between gap-3">
+        <!-- Brand -->
+        <a href="#" class="group flex items-center gap-2.5 shrink-0 focus:outline-none">
+          <div class="w-10 h-10 flex items-center justify-center shrink-0">
+            <img src="./mascot.png" alt="TargetSticker" class="w-full h-full object-contain group-hover:scale-105 transition-transform" />
           </div>
           <div class="flex flex-col">
-            <span class="text-2xl font-black font-display tracking-tight text-slate-900 group-hover:text-brand-600 transition-colors flex items-center gap-0.5">
-              TargetSticker
-              <span class="text-brand-600 text-2xl">.</span>
+            <span class="text-xl font-black font-display tracking-tight text-slate-900 leading-none">
+              TargetSticker<span class="text-brand-600">.</span>
             </span>
-            <span class="text-[10px] uppercase font-mono font-bold tracking-wider text-slate-500">Skins para Tarjetas</span>
+            <span class="text-[9px] uppercase font-bold tracking-widest text-slate-400 mt-0.5">Card Skins Marketplace</span>
           </div>
         </a>
 
-        <!-- Navegación Escritorio -->
-        <nav class="hidden md:flex items-center gap-8 text-sm font-semibold text-slate-600">
-          <a href="#productos" class="hover:text-brand-600 transition-colors">Diseños</a>
-          <a href="#ventajas" class="hover:text-brand-600 transition-colors">Ventajas</a>
-          <a href="#compatibilidad" class="hover:text-brand-600 transition-colors">Compatibilidad</a>
-          <a href="#faq" class="hover:text-brand-600 transition-colors">Preguntas</a>
-        </nav>
-
-        <div class="flex items-center gap-2">
-          <button type="button" id="account-button" class="hidden items-center gap-2 rounded-full px-3 py-2 text-xs font-bold text-slate-700 transition-colors hover:bg-slate-100 sm:inline-flex">
-            <i data-lucide="user-round" class="h-4 w-4"></i><span>Mi cuenta</span>
+        <!-- Global Marketplace Search Bar (Desktop) -->
+        <form id="header-search-form" class="hidden md:flex flex-1 max-w-xl relative" role="search">
+          <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
+          <input
+            id="header-search"
+            type="search"
+            placeholder="Buscar entre 134 diseños (anime, papel roto, meme, gaming...)"
+            autocomplete="off"
+            class="w-full pl-10 pr-20 py-2.5 rounded-full bg-slate-100 border border-slate-200 text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 transition"
+          />
+          <button type="submit" class="absolute right-1.5 top-1/2 -translate-y-1/2 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-bold px-3.5 py-1.5 transition">
+            Buscar
           </button>
-          <button type="button" id="cart-button" class="relative inline-flex h-11 w-11 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-sm transition hover:border-brand-300 hover:text-brand-700" aria-label="Abrir cesta">
-            <i data-lucide="shopping-bag" class="h-5 w-5"></i>
-            <span id="cart-count" class="cart-count" aria-live="polite">0</span>
+        </form>
+
+        <!-- Marketplace Actions: Favorites, Account (Supabase), Cart -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            id="favorites-filter-btn"
+            class="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:border-rose-300 hover:text-rose-600"
+            aria-label="Filtrar por mis favoritos"
+            aria-pressed="false"
+            title="Ver solo favoritos"
+          >
+            <i data-lucide="heart" class="h-4 w-4"></i>
+            <span id="favorites-count" class="cart-count is-empty" aria-live="polite">0</span>
           </button>
 
-          <!-- Botón Menú Móvil -->
-          <button 
-            type="button" 
-            id="mobile-menu-btn" 
-            class="md:hidden p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 focus:outline-none"
+          <button
+            type="button"
+            id="account-button"
+            class="hidden sm:inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white pl-1.5 pr-3.5 py-1.5 shadow-sm transition hover:border-brand-300 hover:bg-slate-50"
+          >
+            <span class="inline-flex h-7 w-7 items-center justify-center rounded-full bg-slate-100 text-slate-600">
+              <i data-lucide="user-round" class="h-4 w-4"></i>
+            </span>
+            <span class="text-xs font-bold text-slate-700">Iniciar sesión</span>
+          </button>
+
+          <button
+            type="button"
+            id="cart-button"
+            class="relative inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-800 shadow-sm transition hover:border-brand-400 hover:text-brand-700"
+            aria-label="Abrir cesta"
+          >
+            <i data-lucide="shopping-bag" class="h-4 w-4"></i>
+            <span id="cart-count" class="cart-count is-empty" aria-live="polite">0</span>
+          </button>
+
+          <button
+            type="button"
+            id="mobile-menu-btn"
+            class="md:hidden p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100"
             aria-label="Abrir menú"
           >
             <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -189,427 +143,259 @@
         </div>
       </div>
 
-      <!-- Menú Desplegable Móvil -->
-      <div id="mobile-nav" class="hidden md:hidden border-b border-slate-200 bg-white px-4 py-4 space-y-3">
-        <button type="button" id="mobile-account-button" class="block w-full py-2 text-left text-sm font-semibold text-slate-700">Iniciar sesión / Mi cuenta</button>
-        <a href="#productos" class="block text-sm font-semibold text-slate-700 hover:text-brand-600 py-2">Colección de Diseños</a>
-        <a href="#ventajas" class="block text-sm font-semibold text-slate-700 hover:text-brand-600 py-2">Ventajas Técnicas</a>
-        <a href="#compatibilidad" class="block text-sm font-semibold text-slate-700 hover:text-brand-600 py-2">Compatibilidad Cajeros & Contactless</a>
-        <a href="#faq" class="block text-sm font-semibold text-slate-700 hover:text-brand-600 py-2">Preguntas Frecuentes</a>
+      <!-- Mobile Dropdown Menu -->
+      <div id="mobile-nav" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-3 space-y-2">
+        <button type="button" id="mobile-account-button" class="block w-full rounded-xl bg-brand-50 px-3 py-2.5 text-left text-sm font-bold text-brand-700">
+          Iniciar sesión / Crear cuenta
+        </button>
+        <a href="#productos" class="block text-sm font-semibold text-slate-700 hover:text-brand-600 py-1.5">Explorar Marketplace</a>
+        <a href="#destacados" class="block text-sm font-semibold text-slate-700 hover:text-brand-600 py-1.5">Top Valorados</a>
+        <a href="#ventajas" class="block text-sm font-semibold text-slate-700 hover:text-brand-600 py-1.5">Calidad &amp; Material</a>
+        <a href="#faq" class="block text-sm font-semibold text-slate-700 hover:text-brand-600 py-1.5">Preguntas Frecuentes</a>
       </div>
     </header>
 
     <main class="flex-1">
-      
-      <!-- 2. HERO SECTION IMPACTANTE (Fondo Blanco con sutil resplandor azul) -->
-      <section class="relative pt-8 pb-10 md:pt-12 md:pb-14 overflow-hidden bg-gradient-to-b from-blue-50/60 via-white to-white">
-        <!-- Resplandor azul suave de fondo -->
-        <div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[350px] bg-blue-100/60 blur-[130px] rounded-full pointer-events-none"></div>
-
+      <!-- Compact Marketplace Hero Banner -->
+      <section class="bg-gradient-to-br from-slate-950 via-brand-900 to-brand-700 text-white py-8 md:py-11 relative overflow-hidden">
+        <div class="absolute -right-24 -top-24 w-96 h-96 bg-blue-400/20 blur-3xl rounded-full pointer-events-none"></div>
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-            
-            <!-- Columna Texto y Copy -->
-            <div class="lg:col-span-7 space-y-6 text-center lg:text-left">
-              
-              <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200 text-xs font-bold text-brand-700">
-                <span class="w-2 h-2 rounded-full bg-brand-600 animate-ping"></span>
-                <span>Tirada Especial de Lanzamiento</span>
-                <span class="text-blue-300">•</span>
-                <span class="text-brand-700 font-extrabold">Envío gratis en todos los diseños</span>
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-7 space-y-4">
+              <div class="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-bold text-blue-100 backdrop-blur-sm">
+                <i data-lucide="flame" class="h-3.5 w-3.5 text-amber-300"></i>
+                <span>Marketplace Oficial · 134 diseños desde 7,99€</span>
               </div>
-
-              <h1 class="text-4xl sm:text-5xl lg:text-6xl font-black font-display tracking-tight text-slate-900 leading-[1.08]">
-                Tu tarjeta,
-                <span class="text-brand-600">tu estilo.</span>
+              <h1 class="text-3xl sm:text-4xl lg:text-5xl font-black font-display tracking-tight leading-[1.08]">
+                Personaliza tu tarjeta en <span class="text-blue-300">20 segundos.</span>
               </h1>
-
-              <p class="text-base sm:text-lg text-slate-600 max-w-2xl mx-auto lg:mx-0 font-normal leading-relaxed">
-                Transforma ese aburrido plástico bancario en una pieza única en menos de 20 segundos. Vinilo premium laminado de 80 micras, corte de chip micrométrico y protección total contra el desgaste de la cartera.
+              <p class="text-sm sm:text-base text-blue-100/90 max-w-xl leading-relaxed">
+                Vinilo polimérico de 80µm resistente al agua, troquelado exacto para el chip y 100% compatible con cajeros y contactless. Añade al instante a tu cesta con envío gratis.
               </p>
-
-              <!-- Botones de Acción -->
-              <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4 pt-2">
-                <a 
-                  href="#productos" 
-                  class="w-full sm:w-auto px-8 py-4 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white font-extrabold text-base tracking-wide flex items-center justify-center gap-2 shadow-lg shadow-brand-600/25 hover:shadow-brand-600/40 hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer"
-                >
-                  <i data-lucide="shopping-bag" class="w-5 h-5 text-white"></i>
-                  <span>Ver colección</span>
+              <div class="flex flex-wrap items-center gap-3 pt-1">
+                <a href="#productos" class="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-extrabold text-brand-800 shadow-lg hover:bg-blue-50 transition">
+                  <i data-lucide="shopping-bag" class="h-4 w-4"></i> Explorar catálogo
                 </a>
-
-                <a
-                  href="#ventajas"
-                  class="w-full sm:w-auto px-7 py-4 rounded-2xl bg-white hover:bg-blue-50/60 text-slate-700 hover:text-brand-700 font-bold text-base border border-slate-300 hover:border-brand-300 transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm"
-                >
-                  <span>Descubre el material</span>
-                  <i data-lucide="arrow-right" class="w-4 h-4 text-brand-600"></i>
-                </a>
-              </div>
-
-              <!-- Beneficios Rápidos (Bullet strip) -->
-              <div class="pt-6 border-t border-slate-200 grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-3xl mx-auto lg:mx-0 text-left">
-                <div class="flex items-center gap-2.5">
-                  <div class="w-8 h-8 rounded-xl bg-blue-50 border border-blue-200 text-brand-600 flex items-center justify-center shrink-0">
-                    <i data-lucide="droplets" class="w-4 h-4"></i>
-                  </div>
-                  <span class="text-xs font-bold text-slate-700 leading-tight">100% Resistente al agua</span>
-                </div>
-                <div class="flex items-center gap-2.5">
-                  <div class="w-8 h-8 rounded-xl bg-blue-50 border border-blue-200 text-brand-600 flex items-center justify-center shrink-0">
-                    <i data-lucide="credit-card" class="w-4 h-4"></i>
-                  </div>
-                  <span class="text-xs font-bold text-slate-700 leading-tight">Cajeros & Contactless</span>
-                </div>
-                <div class="flex items-center gap-2.5">
-                  <div class="w-8 h-8 rounded-xl bg-blue-50 border border-blue-200 text-brand-600 flex items-center justify-center shrink-0">
-                    <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                  </div>
-                  <span class="text-xs font-bold text-slate-700 leading-tight">Cero residuos pegajosos</span>
-                </div>
-                <div class="flex items-center gap-2.5">
-                  <div class="w-8 h-8 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0">
-                    <i data-lucide="truck" class="w-4 h-4"></i>
-                  </div>
-                  <span class="text-xs font-bold text-slate-700 leading-tight">Envío gratis</span>
-                </div>
+                <button type="button" onclick="window.openAccountModal && window.openAccountModal('signup')" class="inline-flex items-center gap-2 rounded-xl bg-white/10 border border-white/20 px-5 py-3 text-sm font-bold text-white hover:bg-white/20 transition">
+                  <i data-lucide="user-round" class="h-4 w-4"></i> Crear cuenta gratis
+                </button>
               </div>
             </div>
 
-            <div class="hero-visual lg:col-span-5">
-                <div class="hero-visual-frame">
-                  <img src="/hero-product.png" alt="Ejemplo de diseño personalizado para una tarjeta" fetchpriority="high" />
-                  <div class="hero-visual-caption">
-                    <div>
-                      <span>Diseños para destacar</span>
-                      <strong>Tu tarjeta no volverá a ser la misma.</strong>
-                    </div>
-                    <a href="#productos" aria-label="Explorar diseños">
-                      <i data-lucide="arrow-right" class="h-5 w-5"></i>
-                    </a>
-                  </div>
-                  <span class="hero-free-shipping"><i data-lucide="truck" class="h-3.5 w-3.5"></i> Envío gratis</span>
-                </div>
+            <div class="lg:col-span-5 grid grid-cols-2 gap-3">
+              <div class="rounded-2xl bg-white/10 border border-white/15 p-4 backdrop-blur-sm">
+                <i data-lucide="truck" class="h-5 w-5 text-emerald-300 mb-2"></i>
+                <p class="text-sm font-extrabold text-white">Envío Gratis</p>
+                <p class="text-xs text-blue-100/80 mt-0.5">Sin mínimo de compra en todo el catálogo.</p>
+              </div>
+              <div class="rounded-2xl bg-white/10 border border-white/15 p-4 backdrop-blur-sm">
+                <i data-lucide="credit-card" class="h-5 w-5 text-blue-300 mb-2"></i>
+                <p class="text-sm font-extrabold text-white">NFC &amp; Cajeros</p>
+                <p class="text-xs text-blue-100/80 mt-0.5">80µm ultrafino, cero atascos ni fallos NFC.</p>
+              </div>
+              <div class="rounded-2xl bg-white/10 border border-white/15 p-4 backdrop-blur-sm">
+                <i data-lucide="droplets" class="h-5 w-5 text-cyan-300 mb-2"></i>
+                <p class="text-sm font-extrabold text-white">Antirayaduras</p>
+                <p class="text-xs text-blue-100/80 mt-0.5">Laminado mate hidrófugo de alta duración.</p>
+              </div>
+              <div class="rounded-2xl bg-white/10 border border-white/15 p-4 backdrop-blur-sm">
+                <i data-lucide="shield-check" class="h-5 w-5 text-amber-300 mb-2"></i>
+                <p class="text-sm font-extrabold text-white">Cuenta Supabase</p>
+                <p class="text-xs text-blue-100/80 mt-0.5">Sincroniza favoritos y revisa tus pedidos.</p>
+              </div>
             </div>
-
           </div>
         </div>
       </section>
 
-      <!-- 3. SECCIÓN DE PRODUCTOS (GRID BLANCO Y AZUL) -->
-      <section id="productos" class="py-10 md:py-14 bg-slate-50/70 border-y border-slate-200/80 relative">
+      <!-- Top Rated / Destacados Strip -->
+      <section id="destacados" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-4">
+        <div class="flex items-center justify-between gap-4 mb-4">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+              <i data-lucide="star" class="h-4 w-4 fill-amber-400"></i>
+            </span>
+            <h2 class="text-lg sm:text-xl font-black font-display text-slate-900">Top Valorados de la Semana</h2>
+          </div>
+          <a href="#productos" class="text-xs font-bold text-brand-600 hover:text-brand-800 inline-flex items-center gap-1">
+            Ver todos <i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+          </a>
+        </div>
+        <div id="featured-shelf" class="featured-shelf"></div>
+      </section>
+
+      <!-- Main Marketplace Catalog Section -->
+      <section id="productos" class="py-6 md:py-10">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          
-          <div class="text-center max-w-3xl mx-auto mb-8 space-y-3">
-            <div id="product-total-badge" class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-100 text-brand-800 text-xs font-extrabold tracking-wider uppercase border border-blue-200">
-              134 diseños · 9 colecciones
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5">
+            <div>
+              <span id="product-total-badge" class="inline-flex items-center gap-1.5 rounded-full bg-blue-100 text-brand-800 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider">
+                134 diseños · 9 colecciones
+              </span>
+              <h2 class="text-2xl sm:text-3xl font-black font-display text-slate-900 mt-2">Catálogo Completo</h2>
             </div>
-            <h2 class="text-3xl sm:text-4xl lg:text-5xl font-black font-display text-slate-900 tracking-tight">
-              Encuentra el diseño que va contigo.
-            </h2>
-            <p class="text-slate-600 text-base sm:text-lg">
-              Explora nuestras colecciones, descubre cada detalle y elige tu favorito. Envío gratis en todos los diseños.
-            </p>
+            <p id="product-search-status" class="text-xs font-semibold text-slate-500" aria-live="polite"></p>
           </div>
 
+          <!-- Horizontal Collection Tabs -->
           <nav id="catalog-categories" class="catalog-categories" aria-label="Filtrar por colección"></nav>
 
-          <div class="catalog-search-row">
-            <label for="product-search" class="sr-only">Buscar diseños por nombre, estilo o etiqueta</label>
-            <div class="relative">
-              <i data-lucide="search" class="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
-              <input
-                id="product-search"
-                type="search"
-                placeholder="Buscar por nombre, estilo o etiqueta..."
-                autocomplete="off"
-                class="w-full pl-12 pr-4 py-3.5 rounded-xl bg-white border border-slate-300 text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:border-brand-600 focus:ring-1 focus:ring-brand-600"
-              />
-            </div>
-            <p id="product-search-status" class="mt-2 text-xs text-slate-500" aria-live="polite"></p>
-          </div>
-
-          <details class="catalog-filter-details mb-6">
-            <summary><span>Filtros y orden</span><span id="catalog-result-count">134 diseños</span></summary>
-            <div class="catalog-filter-content rounded-b-3xl border border-t-0 border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-            <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h3 class="text-sm font-extrabold text-slate-900">Encuentra tu diseño</h3>
-                <p class="mt-1 text-xs text-slate-500">Filtra por colección, etiqueta y precio.</p>
+          <!-- Always-Visible Marketplace Filter Toolbar -->
+          <div class="rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 shadow-sm mb-6 space-y-3">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+              <div class="md:col-span-5 relative">
+                <i data-lucide="search" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"></i>
+                <input
+                  id="product-search"
+                  type="search"
+                  placeholder="Filtrar por nombre, estilo o etiqueta..."
+                  autocomplete="off"
+                  class="w-full pl-10 pr-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                />
               </div>
-              <button id="catalog-reset" type="button" class="text-xs font-bold text-brand-700 underline decoration-brand-200 underline-offset-4 hover:text-brand-900">
-                Limpiar filtros
-              </button>
-            </div>
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              <label class="text-xs font-bold text-slate-600">
-                Colección
-                <select id="catalog-category" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100">
+
+              <div class="md:col-span-3">
+                <select id="catalog-category" aria-label="Colección" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 focus:border-brand-500 focus:outline-none">
                   <option value="">Todas las colecciones</option>
                 </select>
-              </label>
-              <label class="text-xs font-bold text-slate-600">
-                Etiqueta
-                <select id="catalog-tag" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100">
-                  <option value="">Todas las etiquetas</option>
-                </select>
-              </label>
-              <label class="text-xs font-bold text-slate-600">
-                Precio mínimo (€)
-                <input id="catalog-min-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Sin mínimo" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100" />
-              </label>
-              <label class="text-xs font-bold text-slate-600">
-                Precio máximo (€)
-                <input id="catalog-max-price" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Sin máximo" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100" />
-              </label>
-              <label class="text-xs font-bold text-slate-600">
-                Ordenar por
-                <select id="catalog-sort" class="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-medium text-slate-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100">
-                  <option value="catalog">Orden del catálogo</option>
+              </div>
+
+              <div class="md:col-span-2">
+                <select id="catalog-sort" aria-label="Ordenar por" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold text-slate-700 focus:border-brand-500 focus:outline-none">
+                  <option value="catalog">Destacados</option>
                   <option value="rating">Mejor valorados</option>
                   <option value="price-asc">Precio: menor a mayor</option>
                   <option value="price-desc">Precio: mayor a menor</option>
                   <option value="name">Nombre: A–Z</option>
                 </select>
-              </label>
-            </div>
-            <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
-              <span class="text-xs font-bold text-slate-500">Vista del catálogo</span>
-              <div class="catalog-view-switch" role="group" aria-label="Vista del catálogo">
-                <button type="button" data-catalog-view="list" aria-pressed="false" class="catalog-view-button"><i data-lucide="list" class="h-4 w-4"></i><span>Lista</span></button>
-                <button type="button" data-catalog-view="grid" aria-pressed="true" class="catalog-view-button is-selected"><i data-lucide="layout-grid" class="h-4 w-4"></i><span>Cuadrícula</span></button>
-                <button type="button" data-catalog-view="photos" aria-pressed="false" class="catalog-view-button"><i data-lucide="images" class="h-4 w-4"></i><span>Solo fotos</span></button>
+              </div>
+
+              <div class="md:col-span-2 flex justify-end">
+                <div class="catalog-view-switch" role="group" aria-label="Vista del catálogo">
+                  <button type="button" data-catalog-view="grid" aria-pressed="true" class="catalog-view-button is-selected" title="Cuadrícula">
+                    <i data-lucide="layout-grid" class="h-4 w-4"></i>
+                  </button>
+                  <button type="button" data-catalog-view="list" aria-pressed="false" class="catalog-view-button" title="Lista">
+                    <i data-lucide="list" class="h-4 w-4"></i>
+                  </button>
+                  <button type="button" data-catalog-view="photos" aria-pressed="false" class="catalog-view-button" title="Solo fotos">
+                    <i data-lucide="images" class="h-4 w-4"></i>
+                  </button>
+                </div>
               </div>
             </div>
+
+            <!-- Quick Filter Pills -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" class="quick-pill is-active" data-quick-filter="all" aria-pressed="true">Todos</button>
+                <button type="button" class="quick-pill" data-quick-filter="top-rated" aria-pressed="false">★ Top 4.8+</button>
+                <button type="button" class="quick-pill" data-quick-filter="under-9" aria-pressed="false">Hasta 8,99€</button>
+              </div>
+              <div class="flex items-center gap-3">
+                <span id="catalog-result-count" class="text-xs font-bold text-slate-500">134 resultados</span>
+                <button id="catalog-reset" type="button" class="text-xs font-bold text-brand-600 hover:text-brand-800 underline underline-offset-4">
+                  Limpiar filtros
+                </button>
+              </div>
             </div>
-          </details>
-
-          <div id="products-grid" class="catalog-grid" aria-label="Catálogo de modelos">
-
           </div>
-          <div class="mt-7 flex flex-col items-center gap-2">
-            <button type="button" id="catalog-load-more" class="rounded-full border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-700 shadow-sm transition hover:border-brand-400 hover:text-brand-700">
-              Ver más diseños
+
+          <!-- Products Grid -->
+          <div id="products-grid" class="catalog-grid catalog-grid-view" aria-label="Catálogo de modelos"></div>
+
+          <div class="mt-8 flex flex-col items-center gap-2">
+            <button type="button" id="catalog-load-more" class="rounded-full border border-slate-300 bg-white px-7 py-3 text-sm font-extrabold text-slate-800 shadow-sm transition hover:border-brand-500 hover:text-brand-700">
+              Cargar más diseños
             </button>
             <span id="catalog-scroll-status" class="text-xs text-slate-400" aria-live="polite"></span>
           </div>
-
-          <!-- Banner Informativo de Garantía de Calidad (Blanco y Azul) -->
-          <div class="mt-16 rounded-3xl bg-white border border-slate-200/90 p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-sm">
-            <div class="flex items-center gap-4">
-              <div class="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-200 text-brand-600 flex items-center justify-center shrink-0">
-                <i data-lucide="shield-check" class="w-7 h-7"></i>
-              </div>
-              <div>
-                <h4 class="text-lg font-bold text-slate-900">Garantía de Ajuste Perfecto</h4>
-                <p class="text-xs sm:text-sm text-slate-600">
-                  Si tu pegatina no encaja al 100% en tu tarjeta Visa o Mastercard estándar, te enviamos otra sin coste.
-                </p>
-              </div>
-            </div>
-            <div class="flex items-center gap-5 text-xs font-mono text-slate-600">
-              <span class="flex items-center gap-1.5 font-bold"><i data-lucide="lock" class="w-3.5 h-3.5 text-brand-600"></i> Acceso seguro por correo</span>
-              <span class="flex items-center gap-1.5 font-bold"><i data-lucide="truck" class="w-3.5 h-3.5 text-brand-600"></i> Aviso en 7 días</span>
-            </div>
-          </div>
-
         </div>
       </section>
 
-      <!-- 4. SECCIÓN DE VENTAJAS Y ESPECIFICACIONES (Blanco y Azul) -->
-      <section id="ventajas" class="py-20 md:py-32 relative bg-white">
+      <!-- Technical Advantages -->
+      <section id="ventajas" class="py-16 bg-white border-t border-slate-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          
-          <div class="text-center max-w-2xl mx-auto mb-16 space-y-4">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-blue-50 text-brand-700 text-xs font-extrabold tracking-wider uppercase border border-blue-200">
-              Ingeniería en 80 Micras
-            </div>
-            <h2 class="text-3xl sm:text-4xl font-black font-display text-slate-900">
-              ¿Por qué elegir TargetSticker?
-            </h2>
-            <p class="text-slate-600 text-base">
-              No es un simple papel adhesivo. Es vinilo polimérico diseñado específicamente para el trote diario de tarjetas bancarias.
-            </p>
+          <div class="text-center max-w-2xl mx-auto mb-10 space-y-2">
+            <span class="inline-flex items-center rounded-full bg-blue-50 text-brand-700 border border-blue-200 px-3 py-1 text-xs font-extrabold uppercase tracking-wider">Ingeniería en 80 Micras</span>
+            <h2 class="text-2xl sm:text-3xl font-black font-display text-slate-900">Calidad pensada para uso diario</h2>
           </div>
 
-          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            
-            <!-- Ventaja 1 -->
-            <div class="p-6 rounded-3xl bg-white border border-slate-200/90 hover:border-brand-300 transition-all hover:-translate-y-1 hover:shadow-card">
-              <div class="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-brand-600 flex items-center justify-center mb-5">
-                <i data-lucide="droplets" class="w-6 h-6"></i>
-              </div>
-              <h3 class="text-lg font-bold text-slate-900 mb-2">100% Resistente al Agua</h3>
-              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Laminado mate hidrófugo que no se desgasta con la lluvia, derrames accidentales o la humedad en el bolsillo. Colores inalterables.
-              </p>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200">
+              <i data-lucide="droplets" class="w-6 h-6 text-brand-600 mb-3"></i>
+              <h3 class="text-base font-bold text-slate-900 mb-1">100% Resistente al Agua</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">Laminado mate hidrófugo que protege los colores contra lluvia, humedad y rozaduras.</p>
             </div>
-
-            <!-- Ventaja 2 -->
-            <div class="p-6 rounded-3xl bg-white border border-slate-200/90 hover:border-brand-300 transition-all hover:-translate-y-1 hover:shadow-card">
-              <div class="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-brand-600 flex items-center justify-center mb-5">
-                <i data-lucide="refresh-cw" class="w-6 h-6"></i>
-              </div>
-              <h3 class="text-lg font-bold text-slate-900 mb-2">Cero Residuos Pegajosos</h3>
-              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                Adhesivo de micro-canales bubble-free. Cuando quieras cambiar de diseño, se despega limpio en 2 segundos sin dejar residuos.
-              </p>
+            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200">
+              <i data-lucide="refresh-cw" class="w-6 h-6 text-brand-600 mb-3"></i>
+              <h3 class="text-base font-bold text-slate-900 mb-1">Cero Residuos</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">Adhesivo bubble-free que se despega limpio en segundos cuando quieras cambiar de diseño.</p>
             </div>
-
-            <!-- Ventaja 3 -->
-            <div class="p-6 rounded-3xl bg-white border border-slate-200/90 hover:border-brand-300 transition-all hover:-translate-y-1 hover:shadow-card">
-              <div class="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-brand-600 flex items-center justify-center mb-5">
-                <i data-lucide="credit-card" class="w-6 h-6"></i>
-              </div>
-              <h3 class="text-lg font-bold text-slate-900 mb-2">Ventana de Chip Precisa</h3>
-              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                El troquelado exacto deja libre el chip de contacto y respeta al 100% la frecuencia de la antena NFC contactless en cajeros y TPV.
-              </p>
+            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200">
+              <i data-lucide="credit-card" class="w-6 h-6 text-brand-600 mb-3"></i>
+              <h3 class="text-base font-bold text-slate-900 mb-1">Chip &amp; Contactless</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">Troquelado exacto del chip y señal NFC libre de interferencias en cualquier datáfono.</p>
             </div>
-
-            <!-- Ventaja 4 -->
-            <div class="p-6 rounded-3xl bg-white border border-slate-200/90 hover:border-brand-300 transition-all hover:-translate-y-1 hover:shadow-card">
-              <div class="w-12 h-12 rounded-2xl bg-blue-50 border border-blue-100 text-brand-600 flex items-center justify-center mb-5">
-                <i data-lucide="zap" class="w-6 h-6"></i>
-              </div>
-              <h3 class="text-lg font-bold text-slate-900 mb-2">Grosor Ultra-Fino 80μm</h3>
-              <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                No aumenta el grosor de la tarjeta. Entra y sale con total suavidad de cualquier ranura bancaria o tarjetero metálico MagSafe.
-              </p>
+            <div class="p-5 rounded-2xl bg-slate-50 border border-slate-200">
+              <i data-lucide="zap" class="w-6 h-6 text-brand-600 mb-3"></i>
+              <h3 class="text-base font-bold text-slate-900 mb-1">Grosor 80μm</h3>
+              <p class="text-xs text-slate-600 leading-relaxed">Entra y sale sin esfuerzo en cajeros automáticos y tarjeteros metálicos.</p>
             </div>
-
-          </div>
-
-        </div>
-      </section>
-
-      <!-- SECCIÓN DESTACADA CON LA MASCOTA (Tarjeta Azul Real Vibrante) -->
-      <section id="compatibilidad" class="py-16 bg-slate-50/70 border-t border-slate-200">
-        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div class="rounded-3xl bg-brand-600 text-white p-8 md:p-12 flex flex-col md:flex-row items-center gap-8 md:gap-12 relative overflow-hidden shadow-xl shadow-brand-600/20">
-            
-            <!-- Mascota Retro Ilustrada -->
-            <div class="relative w-44 h-44 sm:w-56 sm:h-56 shrink-0 flex items-center justify-center">
-              <div class="absolute inset-0 bg-white/20 blur-2xl rounded-full"></div>
-              <img 
-                src="./mascot.png" 
-                alt="Mascota oficial de TargetSticker con estilo retro de los 50" 
-                class="relative z-10 w-full h-full object-contain filter drop-shadow-[0_12px_20px_rgba(0,0,0,0.3)] animate-float"
-              />
-            </div>
-
-            <!-- Mensaje de la Mascota -->
-            <div class="space-y-4 text-center md:text-left flex-1">
-              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/20 text-white font-mono text-xs font-bold backdrop-blur-sm">
-                100% Compatible con Visa, Mastercard & Amex
-              </div>
-              <h3 class="text-2xl sm:text-3xl font-black font-display text-white">
-                "¡Dile adiós al plástico bancario aburrido!"
-              </h3>
-              <p class="text-blue-100 text-sm sm:text-base leading-relaxed">
-                Solo necesitas 15 segundos para transformar tu tarjeta: límpiala, alinea la ventana del chip con la esquina superior izquierda, presiona suavemente del centro hacia los bordes... ¡y listo para presumir en tu próximo pago!
-              </p>
-              
-              <div class="pt-2">
-                <a
-                  href="#productos"
-                  class="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-sm font-extrabold text-brand-700 shadow-md transition-all hover:bg-blue-50 active:scale-95"
-                >
-                  <i data-lucide="sparkles" class="w-4 h-4 text-brand-600"></i>
-                  <span>Ver diseños desde 7,99€</span>
-                </a>
-              </div>
-            </div>
-
           </div>
         </div>
       </section>
 
-      <!-- SECCIÓN PREGUNTAS FRECUENTES (Blanco y Azul) -->
-      <section id="faq" class="py-16 md:py-24 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-12">
-          <h2 class="text-2xl sm:text-3xl font-bold font-display text-slate-900 mb-2">Preguntas Frecuentes</h2>
-          <p class="text-slate-600 text-sm">Todo lo que necesitas saber antes de pedir tu pegatina.</p>
+      <!-- FAQ -->
+      <section id="faq" class="py-14 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-8">
+          <h2 class="text-2xl font-black font-display text-slate-900">Preguntas Frecuentes</h2>
         </div>
-
-        <div class="space-y-4">
-          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm">
-            <h4 class="text-base font-bold text-slate-900 mb-1.5 flex items-center gap-2">
-              <i data-lucide="help-circle" class="w-4 h-4 text-brand-600"></i>
-              ¿Se atascará mi tarjeta en el cajero automático?
-            </h4>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              No. Nuestro vinilo tiene un calibre de solo 80 micras (menos de 0.08 mm), por lo que respeta holgadamente las tolerancias mecánicas de cualquier cajero, datáfono o lector de ranura bancaria.
-            </p>
+        <div class="space-y-3">
+          <div class="p-5 rounded-2xl bg-white border border-slate-200">
+            <h4 class="text-sm font-bold text-slate-900 mb-1 flex items-center gap-2"><i data-lucide="help-circle" class="w-4 h-4 text-brand-600"></i>¿Se atascará mi tarjeta en el cajero automático?</h4>
+            <p class="text-xs text-slate-600 leading-relaxed">No. Nuestro vinilo mide solo 80 micras (0,08 mm), respetando las tolerancias de cualquier cajero y datáfono.</p>
           </div>
-
-          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm">
-            <h4 class="text-base font-bold text-slate-900 mb-1.5 flex items-center gap-2">
-              <i data-lucide="help-circle" class="w-4 h-4 text-brand-600"></i>
-              ¿Sigue funcionando el pago sin contacto (Contactless)?
-            </h4>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              Sí, totalmente. El vinilo no contiene componentes metálicos ferrosos que bloqueen la señal electromagnética de 13.56 MHz que utiliza el NFC de las tarjetas de crédito.
-            </p>
+          <div class="p-5 rounded-2xl bg-white border border-slate-200">
+            <h4 class="text-sm font-bold text-slate-900 mb-1 flex items-center gap-2"><i data-lucide="help-circle" class="w-4 h-4 text-brand-600"></i>¿Sigue funcionando el pago Contactless?</h4>
+            <p class="text-xs text-slate-600 leading-relaxed">Sí, al 100%. No contiene metales ferrosos que interfieran con la antena NFC de tu tarjeta.</p>
           </div>
-
-          <div class="p-5 rounded-2xl bg-white border border-slate-200 shadow-sm">
-            <h4 class="text-base font-bold text-slate-900 mb-1.5 flex items-center gap-2">
-              <i data-lucide="help-circle" class="w-4 h-4 text-brand-600"></i>
-              ¿Cómo funciona el envío y cuánto tarda?
-            </h4>
-            <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-              El envío es gratis en todos los modelos. El precio que ves incluye el envío; te confirmaremos los detalles de entrega antes de finalizar el pedido.
-            </p>
+          <div class="p-5 rounded-2xl bg-white border border-slate-200">
+            <h4 class="text-sm font-bold text-slate-900 mb-1 flex items-center gap-2"><i data-lucide="help-circle" class="w-4 h-4 text-brand-600"></i>¿Para qué sirve crear una cuenta?</h4>
+            <p class="text-xs text-slate-600 leading-relaxed">Tu cuenta está conectada con Supabase para guardar tus diseños favoritos, sincronizar tu cesta y consultar el historial de tus solicitudes desde cualquier dispositivo.</p>
           </div>
         </div>
       </section>
-
     </main>
 
-    <!-- 5. FOOTER CON AVISO LEGAL DE VALIDACIÓN DE STOCK (Blanco y Azul) -->
-    <footer class="border-t border-slate-200 bg-white py-12 text-slate-600 text-xs">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        
-        <div class="flex flex-col md:flex-row items-center justify-between gap-6 pb-8 border-b border-slate-200">
-          <div class="flex items-center gap-3">
-            <img src="./mascot.png" alt="TargetSticker Logo" class="w-8 h-8 object-contain" />
-            <span class="text-lg font-black font-display text-slate-900">TargetSticker</span>
+    <!-- Footer -->
+    <footer class="border-t border-slate-200 bg-white py-10 text-slate-600 text-xs">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-4 pb-6 border-b border-slate-200">
+          <div class="flex items-center gap-2.5">
+            <img src="./mascot.png" alt="TargetSticker" class="w-7 h-7 object-contain" />
+            <span class="text-base font-black font-display text-slate-900">TargetSticker</span>
             <span class="text-slate-300">|</span>
-            <span class="text-slate-500">Skins para tarjetas de crédito & débito</span>
+            <span class="text-slate-500">Card Skins Marketplace</span>
           </div>
-
-          <div class="flex items-center gap-6 text-slate-600 font-medium">
-            <a href="#productos" class="hover:text-brand-600 transition-colors">Diseños</a>
-            <a href="#ventajas" class="hover:text-brand-600 transition-colors">Ventajas</a>
-            <a href="#compatibilidad" class="hover:text-brand-600 transition-colors">Compatibilidad</a>
-            <a href="#faq" class="hover:text-brand-600 transition-colors">Ayuda</a>
-          </div>
-        </div>
-
-        <!-- Aviso legal obligatorio de validación de demanda / hornadas -->
-        <div class="rounded-2xl bg-blue-50/60 border border-blue-100 p-5 text-slate-600 leading-relaxed space-y-2">
-          <div class="flex items-center gap-2 text-brand-800 font-bold text-xs uppercase tracking-wider">
-            <i data-lucide="shield-check" class="w-4 h-4 text-brand-600"></i>
-            <span>Aviso Legal de Validación de Stock y Fabricación por Lotes</span>
-          </div>
-          <p class="text-[11px] text-slate-600 leading-normal">
-            TargetSticker opera bajo un modelo de validación de demanda y fabricación ágil en lotes limitados ("Drop batches"). Debido a la alta rotación de diseños y para evitar excedentes industriales, la disponibilidad de cada modelo se asigna por riguroso orden de reserva. En caso de agotamiento temporal del stock físico inmediato, tu orden queda automáticamente registrada y priorizada para la siguiente hornada de producción en 7 días sin cargos adicionales.
-          </p>
-        </div>
-
-        <div class="flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
-          <p>© 2026 TargetSticker. Todos los derechos reservados.</p>
-          <div class="flex gap-4 font-medium">
-            <a href="#" class="hover:text-brand-600 transition-colors">Términos de Servicio</a>
-            <a href="#" class="hover:text-brand-600 transition-colors">Política de Privacidad</a>
-            <a href="#" class="hover:text-brand-600 transition-colors">Contacto</a>
+          <div class="flex items-center gap-5 font-semibold">
+            <a href="#productos" class="hover:text-brand-600">Marketplace</a>
+            <a href="#destacados" class="hover:text-brand-600">Top Valorados</a>
+            <a href="#ventajas" class="hover:text-brand-600">Material</a>
+            <a href="#faq" class="hover:text-brand-600">FAQ</a>
           </div>
         </div>
-
+        <div class="rounded-2xl bg-blue-50/60 border border-blue-100 p-4 text-[11px] text-slate-600 leading-relaxed">
+          <strong class="text-brand-800">Aviso de Fabricación por Lotes:</strong> TargetSticker opera bajo fabricación ágil en lotes limitados. Tus solicitudes quedan registradas en tu cuenta y priorizadas para la siguiente hornada en 7 días sin cargos previos.
+        </div>
+        <div class="flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-500">
+          <p>© 2026 TargetSticker Marketplace. Todos los derechos reservados.</p>
+          <span>Autenticación y base de datos impulsadas por Supabase.</span>
+        </div>
       </div>
     </footer>
 
+    <!-- Product Detail Quick-View Modal -->
     <dialog id="product-dialog" aria-labelledby="product-detail-name" class="product-dialog m-auto overflow-hidden rounded-3xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl">
       <div class="product-dialog-layout">
         <div class="product-dialog-image-wrap">
@@ -630,52 +416,66 @@
             <div id="product-detail-tags" class="product-detail-tags"></div>
           </div>
           <div class="product-detail-benefits">
-            <span><i data-lucide="droplets" class="h-4 w-4"></i> Resistente al agua</span>
-            <span><i data-lucide="credit-card" class="h-4 w-4"></i> Compatible con contactless</span>
-            <span><i data-lucide="shield-check" class="h-4 w-4"></i> Vinilo premium</span>
+            <span><i data-lucide="droplets" class="h-4 w-4"></i> Resistente al agua y antirayaduras</span>
+            <span><i data-lucide="credit-card" class="h-4 w-4"></i> Compatible con cajeros y contactless</span>
+            <span><i data-lucide="shield-check" class="h-4 w-4"></i> Garantía de ajuste perfecto</span>
           </div>
           <footer class="product-detail-footer">
             <div><span>Precio final</span><strong id="product-detail-price"></strong></div>
-            <button type="button" id="product-detail-add" class="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-3.5 text-sm font-extrabold text-white transition hover:bg-brand-700">
-              <i data-lucide="shopping-bag" class="h-4 w-4"></i> Añadir a la cesta
-            </button>
+            <div class="flex items-center gap-2">
+              <button type="button" id="product-detail-fav" class="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:border-rose-300 hover:text-rose-600" aria-label="Guardar en favoritos">
+                <i data-lucide="heart" class="h-5 w-5"></i>
+              </button>
+              <button type="button" id="product-detail-add" class="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-600 px-5 py-3.5 text-sm font-extrabold text-white transition hover:bg-brand-700">
+                <i data-lucide="shopping-bag" class="h-4 w-4"></i> Añadir a la cesta
+              </button>
+            </div>
           </footer>
         </div>
       </div>
     </dialog>
 
+    <!-- Slide-Over Cart Drawer -->
     <dialog id="cart-dialog" aria-labelledby="cart-heading" class="cart-dialog m-auto overflow-hidden rounded-3xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl">
       <header class="flex items-center justify-between border-b border-slate-200 bg-white p-5">
         <div>
           <h2 id="cart-heading" class="text-lg font-black text-slate-900">Tu cesta</h2>
-          <p id="cart-subtitle" class="mt-1 text-xs text-slate-500">Revisa tus diseños antes de continuar</p>
+          <p id="cart-subtitle" class="mt-0.5 text-xs text-slate-500">Envío gratis incluido</p>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" id="cart-clear" class="hidden rounded-lg px-2.5 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50">Vaciar</button>
+          <button type="button" id="cart-clear" class="hidden rounded-lg px-2.5 py-1.5 text-xs font-bold text-rose-600 hover:bg-rose-50">Vaciar</button>
           <button type="button" data-close-cart class="rounded-full p-2 text-slate-500 hover:bg-slate-100" aria-label="Cerrar cesta"><i data-lucide="x" class="h-5 w-5"></i></button>
         </div>
       </header>
-      <div id="cart-items-view" class="max-h-[70vh] overflow-y-auto p-5">
-        <div id="cart-success" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-5 text-center" role="status">
-          <i data-lucide="check-circle-2" class="mx-auto h-9 w-9 text-emerald-600"></i>
-          <p class="mt-2 font-extrabold text-emerald-900">Solicitud guardada</p>
-          <p class="mt-1 text-sm text-emerald-800">Te avisaremos en 7 días. No se ha realizado ningún cobro.</p>
+
+      <div id="cart-items-view" class="max-h-[70vh] overflow-y-auto p-5 space-y-3">
+        <div id="cart-guest-notice" class="hidden rounded-xl border border-blue-200 bg-blue-50 px-3.5 py-2.5 text-xs text-blue-800">
+          Estás comprando como invitado. Al pulsar <strong>Tramitar pedido</strong> iniciarás sesión con Supabase para guardar tu solicitud.
+        </div>
+        <div id="cart-success" class="hidden rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-center" role="status">
+          <i data-lucide="check-circle-2" class="mx-auto h-10 w-10 text-emerald-600"></i>
+          <p class="mt-2 font-extrabold text-emerald-900">¡Solicitud guardada en tu cuenta!</p>
+          <p class="mt-1 text-xs text-emerald-800">Puedes revisarla en cualquier momento en <strong>Mi cuenta → Mis pedidos</strong>. No se ha realizado ningún cobro.</p>
         </div>
         <div id="cart-items" class="space-y-3"></div>
         <div id="cart-empty" class="hidden py-12 text-center">
           <i data-lucide="shopping-bag" class="mx-auto h-10 w-10 text-slate-300"></i>
           <p class="mt-3 font-bold text-slate-800">Tu cesta está vacía</p>
-          <p class="mt-1 text-sm text-slate-500">Añade tus diseños favoritos y aparecerán aquí.</p>
-          <button type="button" data-close-cart class="mt-5 rounded-xl bg-brand-600 px-5 py-3 text-sm font-bold text-white">Seguir comprando</button>
+          <p class="mt-1 text-xs text-slate-500">Explora el marketplace y añade tus pegatinas favoritas.</p>
+          <button type="button" data-close-cart class="mt-5 rounded-xl bg-brand-600 px-5 py-2.5 text-xs font-extrabold text-white">Explorar diseños</button>
         </div>
       </div>
+
       <div id="cart-review-view" class="hidden max-h-[70vh] space-y-4 overflow-y-auto p-5" hidden>
         <div class="rounded-2xl border border-emerald-200 bg-emerald-50 p-4">
-          <p class="font-extrabold text-emerald-900">Tu solicitud se tramitará en 7 días</p>
-          <p class="mt-1 text-xs leading-relaxed text-emerald-800">Hoy no se realizará ningún cobro. Esto registra tu interés; no es una compra confirmada. Te contactaremos cuando la próxima hornada esté lista.</p>
+          <p class="text-sm font-extrabold text-emerald-900">Confirmación sin cobro hoy</p>
+          <p class="mt-1 text-xs leading-relaxed text-emerald-800">Tu solicitud se registrará en tu cuenta de Supabase y te avisaremos en cuanto esté lista la hornada.</p>
         </div>
         <div id="cart-review-items" class="space-y-2"></div>
-        <div class="flex items-center justify-between border-t border-slate-200 pt-3 text-sm font-extrabold"><span>Total orientativo · envío gratis</span><span id="cart-review-total"></span></div>
+        <div class="flex items-center justify-between border-t border-slate-200 pt-3 text-sm font-extrabold">
+          <span>Total orientativo · envío gratis</span>
+          <span id="cart-review-total"></span>
+        </div>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <label class="text-xs font-bold text-slate-700">Nombre *
             <input id="cart-first-name" autocomplete="given-name" class="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-normal" required />
@@ -686,91 +486,108 @@
         </div>
         <p id="cart-error" class="hidden rounded-xl bg-rose-50 p-3 text-xs text-rose-700" role="alert"></p>
       </div>
+
       <footer id="cart-footer" class="flex items-center justify-between gap-4 border-t border-slate-200 bg-slate-50 p-5">
-        <div><span class="block text-[10px] font-bold uppercase tracking-wide text-slate-500">Subtotal · envío gratis</span><strong id="cart-subtotal" class="text-lg font-black text-slate-900"></strong><span class="block text-[10px] text-slate-500">El total no tiene costes adicionales</span></div>
+        <div>
+          <span class="block text-[10px] font-bold uppercase tracking-wide text-slate-500">Subtotal · envío gratis</span>
+          <strong id="cart-subtotal" class="text-lg font-black text-slate-900">0,00 €</strong>
+        </div>
         <span id="cart-total" class="sr-only"></span>
-        <button type="button" id="cart-checkout" class="rounded-xl bg-brand-600 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-brand-700">Tramitar pedido</button>
+        <button type="button" id="cart-checkout" class="rounded-xl bg-brand-600 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-brand-700 disabled:opacity-40">
+          Tramitar pedido
+        </button>
       </footer>
+
       <footer id="cart-review-footer" class="hidden items-center justify-between gap-3 border-t border-slate-200 bg-slate-50 p-5" hidden>
-        <button type="button" id="cart-back" class="rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold text-slate-700">Volver a la cesta</button>
+        <button type="button" id="cart-back" class="rounded-xl border border-slate-300 px-4 py-3 text-xs font-bold text-slate-700">Volver</button>
         <button type="button" id="cart-confirm" class="rounded-xl bg-brand-600 px-5 py-3 text-sm font-extrabold text-white transition hover:bg-brand-700">Confirmar solicitud</button>
       </footer>
     </dialog>
 
-    <dialog id="checkout-modal" aria-labelledby="modal-heading" class="m-auto w-[92vw] max-w-lg overflow-hidden rounded-3xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl">
+    <!-- Supabase Auth & Account Dashboard Modal -->
+    <dialog id="checkout-modal" aria-labelledby="modal-heading" class="m-auto w-[92vw] max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl">
       <header class="flex items-center justify-between border-b border-slate-200 bg-slate-50 p-5">
         <div>
-          <h2 id="modal-heading" class="text-base font-black text-slate-900">Inicia sesión para añadir a la cesta</h2>
-          <p class="mt-1 text-xs font-semibold text-brand-700">Acceso seguro con tu correo y contraseña</p>
+          <h2 id="modal-heading" class="text-base font-black text-slate-900">Accede a tu cuenta</h2>
+          <p id="modal-subtitle" class="mt-0.5 text-xs font-medium text-slate-500">Conectado con Supabase Auth</p>
         </div>
-        <button type="button" id="modal-close-btn" class="rounded-full p-2 text-slate-500 hover:bg-slate-200" aria-label="Cerrar"><i data-lucide="x" class="h-5 w-5"></i></button>
+        <button type="button" id="modal-close-btn" class="rounded-full p-2 text-slate-500 hover:bg-slate-200" aria-label="Cerrar">
+          <i data-lucide="x" class="h-5 w-5"></i>
+        </button>
       </header>
+
       <div class="p-5 sm:p-6">
-        <div id="account-signed-in" class="hidden space-y-4" hidden>
-          <div class="rounded-2xl bg-emerald-50 p-4">
-            <p class="font-extrabold text-emerald-900">Ya has iniciado sesión</p>
-            <p id="account-signed-in-email" class="mt-1 break-all text-sm text-emerald-800"></p>
+        <!-- Signed-in Account Dashboard -->
+        <div id="account-signed-in" class="hidden space-y-5" hidden>
+          <div class="flex items-center gap-3.5 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+            <span id="account-avatar" class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-600 text-sm font-black text-white">US</span>
+            <div class="min-w-0 flex-1">
+              <p id="account-signed-in-name" class="truncate text-sm font-extrabold text-slate-900">Usuario</p>
+              <p id="account-signed-in-email" class="truncate text-xs text-slate-600"></p>
+              <span class="mt-1 inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700">● Sesión activa en Supabase</span>
+            </div>
           </div>
-          <button type="button" id="account-sign-out" class="w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold text-slate-700 hover:bg-slate-50">Cerrar sesión</button>
+
+          <div>
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                <i data-lucide="package" class="h-3.5 w-3.5 text-brand-600"></i> Mis pedidos
+              </h3>
+              <span id="account-orders-count" class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-700">0</span>
+            </div>
+            <div id="account-orders-list" class="max-h-56 space-y-2 overflow-y-auto pr-1"></div>
+          </div>
+
+          <button type="button" id="account-sign-out" class="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold text-slate-700 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 transition">
+            <i data-lucide="log-out" class="h-4 w-4"></i> Cerrar sesión
+          </button>
         </div>
-        <div id="account-access" class="space-y-5">
+
+        <!-- Auth Forms (1-Step Login / Signup) -->
+        <div id="account-access" class="space-y-4">
           <div class="grid grid-cols-2 gap-2" role="tablist" aria-label="Tipo de acceso">
-            <button type="button" id="account-login-tab" class="rounded-xl bg-brand-600 px-4 py-3 text-sm font-extrabold text-white" role="tab" aria-selected="true">Iniciar sesión</button>
-            <button type="button" id="account-signup-tab" class="rounded-xl border border-slate-300 px-4 py-3 text-sm font-extrabold text-slate-700" role="tab" aria-selected="false">Crear cuenta</button>
+            <button type="button" id="account-login-tab" class="rounded-xl bg-brand-600 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm" role="tab" aria-selected="true">Iniciar sesión</button>
+            <button type="button" id="account-signup-tab" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-bold text-slate-600" role="tab" aria-selected="false">Crear cuenta</button>
           </div>
-          <div id="modal-info-message" class="hidden rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs text-blue-800" role="status" aria-live="polite"></div>
-          <div id="modal-error-message" class="hidden rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700" role="alert"></div>
-          <form id="login-form" class="space-y-4" novalidate>
+
+          <div id="modal-info-message" class="hidden rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs font-medium text-blue-800" role="status" aria-live="polite"></div>
+          <div id="modal-error-message" class="hidden rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs font-medium text-rose-700" role="alert"></div>
+
+          <!-- Login Form -->
+          <form id="login-form" class="space-y-3.5" novalidate>
             <label for="login-email" class="block text-xs font-bold text-slate-700">Correo electrónico
-              <input id="login-email" type="email" autocomplete="email" required placeholder="tu@correo.com" class="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-normal focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100" />
+              <input id="login-email" type="email" autocomplete="email" required placeholder="tu@correo.com" class="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-normal focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100" />
             </label>
             <label for="login-password" class="block text-xs font-bold text-slate-700">Contraseña
-              <input id="login-password" type="password" autocomplete="current-password" required class="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-normal focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100" />
+              <input id="login-password" type="password" autocomplete="current-password" required placeholder="••••••••" class="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-normal focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100" />
             </label>
-            <button type="submit" id="login-submit-btn" class="w-full rounded-xl bg-brand-600 px-4 py-3 text-sm font-extrabold text-white">Iniciar sesión</button>
+            <button type="submit" id="login-submit-btn" class="w-full rounded-xl bg-brand-600 px-4 py-3 text-sm font-extrabold text-white hover:bg-brand-700 transition">Iniciar sesión</button>
           </form>
-          <form id="reservation-form" class="space-y-5" novalidate>
-          <div class="checkout-steps" role="tablist" aria-label="Pasos de acceso">
-            <button type="button" class="checkout-step is-active" role="tab" id="checkout-tab-1" aria-controls="checkout-panel-1" aria-selected="true" data-checkout-step="1"><span class="checkout-step-number">1</span><span>Correo</span></button>
-            <button type="button" class="checkout-step" role="tab" id="checkout-tab-2" aria-controls="checkout-panel-2" aria-selected="false" tabindex="-1" data-checkout-step="2"><span class="checkout-step-number">2</span><span>Confirmación</span></button>
-            <button type="button" class="checkout-step" role="tab" id="checkout-tab-3" aria-controls="checkout-panel-3" aria-selected="false" tabindex="-1" data-checkout-step="3"><span class="checkout-step-number">3</span><span>Cuenta</span></button>
-          </div>
-          <section id="checkout-panel-1" class="space-y-4" role="tabpanel" aria-labelledby="checkout-tab-1" data-checkout-panel="1">
-            <h3 class="font-extrabold text-slate-900">¿Cuál es tu correo?</h3>
+
+          <!-- 1-Step Signup Form -->
+          <form id="reservation-form" class="hidden space-y-3.5" hidden novalidate>
+            <div class="grid grid-cols-2 gap-3">
+              <label for="checkout-first-name" class="block text-xs font-bold text-slate-700">Nombre
+                <input id="checkout-first-name" autocomplete="given-name" required placeholder="Alex" class="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-normal focus:border-brand-500 focus:outline-none" />
+              </label>
+              <label for="checkout-last-name" class="block text-xs font-bold text-slate-700">Apellidos
+                <input id="checkout-last-name" autocomplete="family-name" required placeholder="García" class="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-normal focus:border-brand-500 focus:outline-none" />
+              </label>
+            </div>
             <label for="checkout-email" class="block text-xs font-bold text-slate-700">Correo electrónico
-              <input id="checkout-email" type="email" autocomplete="email" required placeholder="tu@correo.com" class="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-normal focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100" />
+              <input id="checkout-email" type="email" autocomplete="email" required placeholder="tu@correo.com" class="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-normal focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100" />
             </label>
-            <button type="button" data-step-next="2" class="w-full rounded-xl bg-brand-600 px-4 py-3 text-sm font-extrabold text-white">Continuar</button>
-          </section>
-          <section id="checkout-panel-2" class="hidden space-y-4" role="tabpanel" aria-labelledby="checkout-tab-2" data-checkout-panel="2" hidden>
-            <h3 class="font-extrabold text-slate-900">Confirma tu correo</h3>
-            <label for="checkout-email-confirm" class="block text-xs font-bold text-slate-700">Repite tu correo electrónico
-              <input id="checkout-email-confirm" type="email" autocomplete="email" required placeholder="tu@correo.com" class="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-normal focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100" />
+            <label for="checkout-password" class="block text-xs font-bold text-slate-700">Contraseña (mín. 6 caracteres)
+              <input id="checkout-password" type="password" autocomplete="new-password" minlength="6" required placeholder="Mínimo 6 caracteres" class="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm font-normal focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100" />
             </label>
-            <div class="flex gap-3"><button type="button" data-step-back="1" class="w-1/3 rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold">Atrás</button><button type="button" data-step-next="3" class="flex-1 rounded-xl bg-brand-600 px-4 py-3 text-sm font-extrabold text-white">Continuar</button></div>
-          </section>
-          <section id="checkout-panel-3" class="hidden space-y-4" role="tabpanel" aria-labelledby="checkout-tab-3" data-checkout-panel="3" hidden>
-            <h3 class="font-extrabold text-slate-900">Completa tus datos</h3>
-            <p class="text-sm leading-relaxed text-slate-600">Usaremos <strong id="account-review-email" class="break-all text-slate-900"></strong> y la contraseña que crees para guardar tu cesta.</p>
-            <label for="checkout-first-name" class="block text-xs font-bold text-slate-700">Nombre
-              <input id="checkout-first-name" autocomplete="given-name" required class="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-normal" />
-            </label>
-            <label for="checkout-last-name" class="block text-xs font-bold text-slate-700">Apellidos
-              <input id="checkout-last-name" autocomplete="family-name" required class="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-normal" />
-            </label>
-            <label for="checkout-password" class="block text-xs font-bold text-slate-700">Contraseña
-              <input id="checkout-password" type="password" autocomplete="new-password" minlength="6" required class="mt-1.5 w-full rounded-xl border border-slate-300 px-4 py-3 text-sm font-normal focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100" />
-            </label>
-            <div class="flex gap-3"><button type="button" data-step-back="2" class="w-1/3 rounded-xl border border-slate-300 px-4 py-3 text-sm font-bold">Atrás</button><button type="submit" id="reservation-submit-btn" class="flex-1 rounded-xl bg-brand-600 px-4 py-3 text-sm font-extrabold text-white">Crear cuenta</button></div>
-          </section>
+            <button type="submit" id="reservation-submit-btn" class="w-full rounded-xl bg-brand-600 px-4 py-3 text-sm font-extrabold text-white hover:bg-brand-700 transition">Crear cuenta gratis</button>
           </form>
         </div>
       </div>
     </dialog>
 
-    <!-- ========================================== -->
-    <!-- SCRIPT PRINCIPAL MODULAR Y RESILIENTE      -->
-    <!-- ========================================== -->
+    <!-- Toast Notification Container -->
+    <div id="marketplace-toast-container" class="marketplace-toast-container" aria-live="polite"></div>
 
     <script type="module" src="/src/main.js"></script>
   </body>
